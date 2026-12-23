@@ -13,7 +13,7 @@ dialog{width:min(680px,92vw);border:0;border-radius:12px;padding:18px}dialog::ba
 <form id="setup" hidden><p><b>设置密码登录（只做一次）</b></p><p>访问钥匙<br><input type="password" id="sk" size="40" required></p><p>自己定一个密码：至少 16 位，建议四个不相关的词<br><input type="password" id="s1" size="40" required></p><p>再输一次<br><input type="password" id="s2" size="40" required></p><button class="p">生成</button><textarea id="out" readonly hidden></textarea></form>
 <div id="app" hidden><div class="wrap"><aside><div class="row"><button id="add">＋ 新增</button></div><label class="up">⬆ 批量上传简历<input type="file" id="bulk" multiple accept=".pdf,image/*" hidden></label><button id="aiall" class="lite">🤖 AI 解析待解析简历</button><button id="aiset" class="lite">AI 设置</button><nav id="nav"></nav></aside><section><div id="list"></div></section></div><div id="page" hidden></div></div></main>
 <script>
-const REPO='yuan-2080/contents', DEMO=['localhost','127.0.0.1'].includes(location.hostname);
+const REPO='yuan-2080/board-data-bfeb6a', DEMO=['localhost','127.0.0.1'].includes(location.hostname);
 const STAGES=[['resume','简历初筛'],['phone','电话沟通'],['schedule','约面'],['interview','面试'],['hold','待定'],['pass','通过'],['out','淘汰']];
 const HARD=['接受不能转正','能实习满4个月（问到具体日期）','每周至少4天','能到深圳前海坐班','接受晚班','接受日薪标准','学业冲突可安排'];
 let S={people:[]},sha,cur='all',sel=null;
