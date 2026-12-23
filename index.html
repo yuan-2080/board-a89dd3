@@ -107,6 +107,7 @@ const OUTLINE=(n,d)=>`按 skill 的场景 A，给候选人 ${n} 写一份面试�
 - 接受不能转正；实习起止日期；每周几天；深圳前海坐班；晚班 14:00–17:30 到岗 + 19:00–23:30 远程；日薪
 - （再加 1 条只针对这个人的，比如课表、人在外地、读研安排）
 ## 一、开场与动机（5min）
+（必须包含这一条：这个岗位的 JD 吸引你的地方是什么？你想从这份实习工作中获得什么？）
 ## 二、简历定向追问（15min）
 （每段重要经历一个 ### 小标题，下面 2-4 条追问：具体做了什么、数字多少、哪部分是本人做的）
 ## 三、市场敏感度（12min）
@@ -157,8 +158,8 @@ return h('div',{className:'steps'},...names.map((n,i)=>h('button',{className:(i<
 function summary(p){const c=p.checks||{},fail=HARD.filter(q=>c[q]==='不过'),todo=HARD.filter(q=>c[q]!=='过'&&c[q]!=='不过');
 const hard=todo.length===HARD.length?'未记录':fail.length||todo.length?[fail.length&&'未过：'+fail.join('、'),todo.length&&'还没确认：'+todo.join('、')].filter(Boolean).join('；'):'全部通过';
 return h('div',{className:'sum'},h('b',{textContent:'电话沟通小结'}),...[['到岗',p.avail],['硬条件',hard],['沟通记录',p.notes],['待追问',p.watch]].filter(x=>x[1]).map(([k,t])=>h('p',{textContent:k+'：'+t})))}
-const ATTQ='必问 · 态度：你觉得自己是个认真的人吗？给自己的认真程度打几分，为什么？举个例子',ATT='- '+ATTQ;
-function withAtt(ls){ls=ls.slice();const hd=l=>(l.match(/^(#+) /)||[])[1]?.length||0;let k=ls.findIndex(l=>hd(l)&&/执行|情景/.test(l));
+const MOT='- 必问 · 动机：这个岗位的 JD 吸引你的地方是什么？你想从这份实习工作中获得什么？';const ATTQ='必问 · 态度：你觉得自己是个认真的人吗？给自己的认真程度打几分，为什么？举个例子',ATT='- '+ATTQ;
+function withAtt(ls){ls=ls.slice();const hd=l=>(l.match(/^(#+) /)||[])[1]?.length||0;if(!ls.some(l=>/吸引你/.test(l))){const o=ls.findIndex(l=>hd(l)&&/开场|动机/.test(l));if(o>=0)ls.splice(o+1,0,MOT);else{const f=ls.findIndex((l,n)=>n>0&&hd(l)===2&&!/快照/.test(l));ls.splice(f<0?ls.length:f,0,'## 开场与动机',MOT)}}let k=ls.findIndex(l=>hd(l)&&/执行|情景/.test(l));
 if(k>=0){const lv=hd(ls[k]);let e=ls.findIndex((l,n)=>n>k&&hd(l)&&hd(l)<=lv);ls.splice(e<0?ls.length:e,0,ATT);return ls}
 ls.push(ATT);return ls}
 function screening(p){const st=p.stage==='resume'?'':(p.stage==='out'&&p.outFrom==='resume')?'不通过':'通过';
