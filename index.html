@@ -4,11 +4,12 @@ aside button{display:flex;justify-content:space-between;width:100%;margin:3px 0;
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.card{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:12px;cursor:pointer;text-align:left;display:block}.card b{font-size:16px}.card div{margin-top:4px}
 .tag{float:right;font-size:12px;border-radius:20px;padding:0 9px;background:#e8edfb;color:#2452d6}.tag.pass{background:#e2f3e6;color:#1d7a36}.tag.out{background:#f3e3e2;color:#b3261e}
 dialog{width:min(680px,92vw);border:0;border-radius:12px;padding:18px}dialog::backdrop{background:#0006}
-@media(max-width:700px){.wrap{display:block}aside{width:auto;position:static}}</style>
+@media(max-width:700px){.wrap{display:block}aside{width:auto;position:static}}.mtg{background:#fff;border:2px solid #2452d6;border-radius:10px;padding:14px;margin:12px 0}.mtg pre{font:15px/1.9 system-ui;margin:0 0 10px;white-space:pre-wrap;word-break:break-all;user-select:all}
+#page{max-width:720px}#page .top b{font-size:22px}</style>
 <main><h2>实习生招聘流程</h2><div id="msg"></div>
 <form id="login" hidden><p>请粘贴访问钥匙（只需一次，保存在本浏览器）</p><input type="password" id="key" size="40" required> <button class="p">进入</button></form>
 <form id="setup" hidden><p><b>设置密码登录（只做一次）</b></p><p>访问钥匙<br><input type="password" id="sk" size="40" required></p><p>自己定一个密码：至少 16 位，建议四个不相关的词<br><input type="password" id="s1" size="40" required></p><p>再输一次<br><input type="password" id="s2" size="40" required></p><button class="p">生成</button><textarea id="out" readonly hidden></textarea></form>
-<div id="app" hidden><div class="wrap"><aside><div class="row"><button id="reload">刷新</button><button id="add">＋ 新增</button></div><nav id="nav"></nav></aside><section><div id="list"></div></section></div><dialog id="dlg"></dialog></div></main>
+<div id="app" hidden><div class="wrap"><aside><div class="row"><button id="reload">刷新</button><button id="add">＋ 新增</button></div><nav id="nav"></nav></aside><section><div id="list"></div></section></div><div id="page" hidden></div></div></main>
 <script>
 const REPO='yuan-2080/board-data-bfeb6a', DEMO=['localhost','127.0.0.1'].includes(location.hostname);
 const STAGES=[['resume','简历初筛'],['phone','电话沟通'],['schedule','约面'],['interview','面试'],['pass','通过'],['out','淘汰']];
@@ -27,9 +28,13 @@ const questions=p=>['开场：自我介绍；为什么做内容运营；最早�
 const stageName=k=>STAGES.find(x=>x[0]===k)?.[1]||k;
 const today=p=>{const n=new Date();return p.stage==='interview'&&(p.time||'').startsWith((n.getMonth()+1)+'/'+n.getDate()+' ')};
 const tagName=p=>p.stage==='interview'?'待面试':p.stage==='out'?(p.outFrom?stageName(p.outFrom)+'流失':'淘汰'):p.stage==='pass'?'通过':'待'+stageName(p.stage);
-function detail(p){const d=h('div',{},h('div',{className:'row'},h('b',{textContent:p.name}),h('span',{className:'m',textContent:tagName(p)+' · '+(p.school||'')}),h('button',{textContent:'关闭',onclick:()=>$('dlg').close()})));
-const field=(k,label,area)=>{const i=h(area?'textarea':'input',{value:p[k]||''});if(!area)i.style.width='100%';i.onchange=()=>save(p.id,{[k]:i.value});return h('div',{},h('label',{textContent:label}),i)};
-const go=(to,text,cls,need)=>h('button',{className:cls,textContent:text,onclick:()=>{queue.then(()=>{const no2=need&&need();if(no2)return alert(no2);$('dlg').close();save(p.id,to==='out'?{stage:to,outFrom:live(p.id).stage}:{stage:to},text+' → '+STAGES.find(s=>s[0]===to)[1],true)})}});
+const invite=p=>`${p.name} 金融内容运营实习生\n时间：${p.time||'待定'}（北京时间）\n腾讯会议号：${p.mid||'待定'}\n会议链接：${p.link||'待定'}`;
+function meeting(id){const p=live(id);const box=h('div',{className:'mtg',id:'mtg'});if(!(p.time||p.mid||p.link)){box.hidden=true;return box}
+const b=h('button',{className:'p',textContent:'一键复制会议信息',onclick:()=>navigator.clipboard.writeText(invite(live(id))).then(()=>{b.textContent='已复制 ✓';setTimeout(()=>b.textContent='一键复制会议信息',1500)})});
+box.append(h('pre',{textContent:invite(p)}),b);return box}
+function detail(p){const d=h('div',{},h('button',{textContent:'← 返回全部候选人',onclick:()=>location.hash=''}),h('div',{className:'row top'},h('b',{textContent:p.name}),h('span',{className:'m',textContent:tagName(p)+' · '+(p.school||'')})),meeting(p.id));
+const field=(k,label,area)=>{const i=h(area?'textarea':'input',{value:p[k]||''});if(!area)i.style.width='100%';i.onchange=()=>{save(p.id,{[k]:i.value});if(['time','mid','link'].includes(k))$('mtg').replaceWith(meeting(p.id))};return h('div',{},h('label',{textContent:label}),i)};
+const go=(to,text,cls,need)=>h('button',{className:cls,textContent:text,onclick:()=>{queue.then(()=>{const no2=need&&need();if(no2)return alert(no2);save(p.id,to==='out'?{stage:to,outFrom:live(p.id).stage}:{stage:to},text+' → '+STAGES.find(s=>s[0]===to)[1],true)})}});
 const link=(u,t)=>/^https:\/\//.test(u||'')?h('a',{href:u,textContent:t,target:'_blank',rel:'noopener noreferrer'}):null;
 const copy=(t,label)=>h('button',{textContent:label,onclick:()=>navigator.clipboard.writeText(t).then(()=>say('已复制'))});
 const b=h('div',{},field('avail','到岗与时长'),field('watch','简历疑点',1));
@@ -39,13 +44,15 @@ b.append(field('notes','沟通记录：热点、作品、信源、疑点回答',
 if(p.stage==='schedule'||p.stage==='interview'){b.append(field('time','面试时间（如 12/25 15:00）'),field('mid','腾讯会议号'),field('link','会议链接'));
 if(p.stage==='schedule')b.append(h('div',{className:'row'},copy(`帮我建腾讯会议：${p.name} 金融内容运营实习生，${p.time||'时间待定'}`,'复制建会指令（发给 Claude）')));
 const q=field('questions','面试问题',1);q.querySelector('textarea').value=p.questions||questions(p);q.querySelector('textarea').style.minHeight='160px';b.append(q);
-b.append(h('div',{className:'row'},link(p.link,'进入会议'),link(p.doc,'简历与提纲'),p.link?copy(`${p.name} 金融内容运营实习生\n时间：${p.time}（北京时间）\n腾讯会议号：${p.mid}\n链接：${p.link}`,'复制邀请'):null));
+b.append(h('div',{className:'row'},link(p.link,'进入会议'),link(p.doc,'简历与提纲'),null));
 if(p.stage==='schedule')b.append(h('div',{className:'row'},go('interview','已发邀请','p',()=>(!live(p.id).time||!live(p.id).link)&&'先填面试时间和会议链接'),go('out','取消','r')))}
 if(['interview','pass','out'].includes(p.stage))b.append(field('fbYuan',(S.reviewers?.[0]||'面试官1')+' 评价',1),field('fbGrace',(S.reviewers?.[1]||'面试官2')+' 评价',1));
 if(p.stage==='interview')b.append(h('div',{className:'row'},go('pass','面试通过','p'),go('out','不通过','r')));
 if(p.stage==='pass'||p.stage==='out')b.append(h('div',{className:'row'},go('phone','退回电话沟通','')));
 if(p.log?.length)b.append(h('div',{className:'m',textContent:'记录：'+p.log.slice(-4).join('；')}));d.append(b);return d}
-function render(){const P=S.people,n=f=>P.filter(f).length;
+function render(){const one=location.hash.startsWith('#p=')&&live(location.hash.slice(3));
+$('page').hidden=!one;document.querySelector('.wrap').style.display=one?'none':'';if(one){$('page').replaceChildren(detail(one));return}
+const P=S.people,n=f=>P.filter(f).length;
 const item=(k,label,f)=>h('button',{className:k===cur?'on':'',onclick:()=>{cur=k;render()}},h('span',{textContent:label}),h('b',{textContent:n(f)}));
 const F={all:()=>true,today:today};for(const [k] of STAGES){F[k]=p=>p.stage===k;F['lost_'+k]=p=>p.stage==='out'&&p.outFrom===k}
 $('nav').replaceChildren(item('all','全部',F.all),item('today','今天面试',F.today),h('h4',{textContent:'流程节点'}),
@@ -53,10 +60,10 @@ $('nav').replaceChildren(item('all','全部',F.all),item('today','今天面试',
 h('h4',{textContent:'流失在哪一步'}),...[['resume','简历初筛'],['phone','电话沟通'],['schedule','约面'],['interview','面试']].map(([k,l])=>item('lost_'+k,l,F['lost_'+k])));
 const order=['interview','schedule','phone','resume','pass','out'];
 const l=P.filter(F[cur]).sort((a,b)=>order.indexOf(a.stage)-order.indexOf(b.stage)||(a.time||'~').localeCompare(b.time||'~'));
-$('list').replaceChildren(...(l.length?l.map(p=>h('button',{className:'card',onclick:()=>{sel=p.id;$('dlg').replaceChildren(detail(live(p.id)));$('dlg').showModal()}},
+$('list').replaceChildren(...(l.length?l.map(p=>h('button',{className:'card',onclick:()=>location.hash='p='+p.id},
 h('span',{className:'tag '+p.stage,textContent:tagName(p)}),h('b',{textContent:p.name}),h('div',{className:'m',textContent:p.school||''}),
 h('div',{textContent:p.stage==='interview'&&p.time?(today(p)?'今天 ':'')+p.time+' 面试':p.avail||''}),p.watch?h('div',{className:'m',textContent:'疑点：'+p.watch}):null)):[h('p',{className:'m',textContent:'暂时没有人'})]))}
-$('dlg').onclose=()=>render();
+window.onhashchange=()=>{if(!$('app').hidden){render();scrollTo(0,0)}};
 async function start(){try{await load();$('login').hidden=true;$('app').hidden=false;render();say('')}catch(e){$('login').hidden=false;say(await why(e))}}
 async function why(e){
 if(e===401)return '① 钥匙本身不对（401）：可能复制不完整、已删除或过期。请重新生成后整串复制';
