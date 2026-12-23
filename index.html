@@ -256,7 +256,7 @@ if(e===401)return '① 钥匙本身不对（401）：可能复制不完整、已
 if(e===403)return '② 钥匙权限不够（403）：在钥匙设置里把 Contents 设为 Read and write';
 if(e===404)return '③ 钥匙看不到数据仓库（404）：在钥匙设置的 Repository access 里勾选 '+REPO.split('/')[1]+'，并添加 Contents 权限';
 return '连接失败：'+e+'（检查网络后再试）'}
-const VAULT=null;
+const VAULT={"s":"/v4QvTfFKtIs/+mNKEMfEg==","i":"awSFhJz5Q97YTnAE","d":"ETQlkt5IOM8TeeKpx2t+4ec78cqHDn0yEbdwxPz+FZAGG8/Ka+bzygAovSAQGsN6UUKmUYTgTQ/UM87k7FQda7d/bEEEXkaOA0qjyVJm2BH+ACG3W5IqOFe1kXborPMwDLsmSUN82glGp/KATg=="};
 const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))), un=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
 async function derive(pw,salt){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 $('login').onsubmit=async e=>{e.preventDefault();const v=$('key').value.trim();localStorage.me=$('who').value;
