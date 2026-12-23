@@ -5,7 +5,9 @@ aside button{display:flex;justify-content:space-between;width:100%;margin:3px 0;
 .tag{float:right;font-size:12px;border-radius:20px;padding:0 9px;background:#e8edfb;color:#2452d6}.tag.pass{background:#e2f3e6;color:#1d7a36}.tag.out{background:#f3e3e2;color:#b3261e}
 dialog{width:min(680px,92vw);border:0;border-radius:12px;padding:18px}dialog::backdrop{background:#0006}
 @media(max-width:700px){.wrap{display:block}aside{width:auto;position:static}}.mtg{background:#fff;border:2px solid #2452d6;border-radius:10px;padding:14px;margin:12px 0}.mtg pre{font:15px/1.9 system-ui;margin:0 0 10px;white-space:pre-wrap;word-break:break-all;user-select:all}
-#page{max-width:720px}.res img{width:100%;border:1px solid #cbd0dc;border-radius:8px;margin-top:8px}.ol{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:6px 16px}.ol h3,.ol h4{margin:14px 0 4px}#page .top b{font-size:22px}</style>
+#page{width:100%}.steps{display:flex;gap:6px;margin:10px 0}.steps span{flex:1;text-align:center;padding:6px;border-radius:8px;background:#e6e8ee;color:#667}.steps span.done{background:#dbe4fb;color:#2452d6}.steps span.on{background:#2452d6;color:#fff}.steps span.lost{background:#b3261e;color:#fff}
+.board{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}.panel{background:#fff;border:1px solid #e2e4ea;border-radius:12px;padding:14px}.panel .mtg{margin-top:0}.tabs button.on{background:#1c2030;color:#fff}
+@media(max-width:860px){.board{grid-template-columns:1fr}}.res img{width:100%;border:1px solid #cbd0dc;border-radius:8px;margin-top:8px}.ol{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:6px 16px}.ol h3,.ol h4{margin:14px 0 4px}#page .top b{font-size:22px}input,textarea{box-sizing:border-box;max-width:100%}</style>
 <main><h2>实习生招聘流程</h2><div id="msg"></div>
 <form id="login" hidden><p>请粘贴访问钥匙（只需一次，保存在本浏览器）</p><input type="password" id="key" size="40" required> <button class="p">进入</button></form>
 <form id="setup" hidden><p><b>设置密码登录（只做一次）</b></p><p>访问钥匙<br><input type="password" id="sk" size="40" required></p><p>自己定一个密码：至少 16 位，建议四个不相关的词<br><input type="password" id="s1" size="40" required></p><p>再输一次<br><input type="password" id="s2" size="40" required></p><button class="p">生成</button><textarea id="out" readonly hidden></textarea></form>
@@ -44,6 +46,13 @@ if(!p.outline)return navigator.clipboard.writeText(`用面试 skill 给 ${p.name
 try{text=await (await getFile(p.outline)).text()}catch(e){return say('提纲加载失败（'+e+'）')}
 out.replaceChildren(...text.split('\n').filter(l=>l.trim()).map(l=>{const m=l.match(/^(#+) (.*)/);if(m)return h(m[1].length<3?'h3':'h4',{textContent:m[2]});return h('div',{textContent:l.replace(/^- /,'• ').replace(/\*\*/g,'')})}));out.hidden=cp.hidden=false}});
 box.append(h('div',{className:'row'},b,cp),out);return box}
+function steps(p){const keys=['resume','phone','schedule','interview','pass'],names=['简历初筛','电话沟通','约面','面试','通过'],at=keys.indexOf(p.stage==='out'?p.outFrom:p.stage);
+return h('div',{className:'steps'},...names.map((n,i)=>h('span',{className:i<at?'done':i===at?(p.stage==='out'?'lost':'on'):'',textContent:i===at&&p.stage==='out'?n+'（流失）':n})))}
+function layout(p,d,b){const [back,title,mtg,res,ol]=[...d.children];const left=h('div',{className:'panel'},mtg,b),body=h('div');
+const tabs=h('div',{className:'row tabs'});const show=(t,el)=>{body.replaceChildren(el);[...tabs.children].forEach(x=>x.className=x===t?'on':'')};
+const tr=h('button',{textContent:'原版简历'}),to=h('button',{textContent:'面试提纲'});tr.onclick=()=>show(tr,res);to.onclick=()=>show(to,ol);tabs.append(tr,to);
+const rb=res.querySelector('button'),ob=ol.querySelector('button');if(p.resume?.length){rb.hidden=true;rb.click()}if(p.outline){ob.hidden=true;ob.click()}show(tr,res);
+return h('div',{},back,title,steps(p),h('div',{className:'board'},left,h('div',{className:'panel'},tabs,body)))}
 function detail(p){const d=h('div',{},h('button',{textContent:'← 返回全部候选人',onclick:()=>location.hash=''}),h('div',{className:'row top'},h('b',{textContent:p.name}),h('span',{className:'m',textContent:tagName(p)+' · '+(p.school||'')})),meeting(p.id),resume(p),outline(p));
 const field=(k,label,area)=>{const i=h(area?'textarea':'input',{value:p[k]||''});if(!area)i.style.width='100%';i.onchange=()=>{save(p.id,{[k]:i.value});if(['time','mid','link'].includes(k))$('mtg').replaceWith(meeting(p.id))};return h('div',{},h('label',{textContent:label}),i)};
 const go=(to,text,cls,need)=>h('button',{className:cls,textContent:text,onclick:()=>{queue.then(()=>{const no2=need&&need();if(no2)return alert(no2);save(p.id,to==='out'?{stage:to,outFrom:live(p.id).stage}:{stage:to},text+' → '+STAGES.find(s=>s[0]===to)[1],true)})}});
@@ -61,9 +70,9 @@ if(p.stage==='schedule')b.append(h('div',{className:'row'},go('interview','已�
 if(['interview','pass','out'].includes(p.stage))b.append(field('fbYuan',(S.reviewers?.[0]||'面试官1')+' 评价',1),field('fbGrace',(S.reviewers?.[1]||'面试官2')+' 评价',1));
 if(p.stage==='interview')b.append(h('div',{className:'row'},go('pass','面试通过','p'),go('out','不通过','r')));
 if(p.stage==='pass'||p.stage==='out')b.append(h('div',{className:'row'},go('phone','退回电话沟通','')));
-if(p.log?.length)b.append(h('div',{className:'m',textContent:'记录：'+p.log.slice(-4).join('；')}));d.append(b);return d}
+if(p.log?.length)b.append(h('div',{className:'m',textContent:'记录：'+p.log.slice(-4).join('；')}));return layout(p,d,b)}
 function render(){const one=location.hash.startsWith('#p=')&&live(location.hash.slice(3));
-$('page').hidden=!one;document.querySelector('.wrap').style.display=one?'none':'';if(one){$('page').replaceChildren(detail(one));return}
+$('page').hidden=!one;document.querySelector('main').style.maxWidth=one?'1400px':'';document.querySelector('.wrap').style.display=one?'none':'';if(one){$('page').replaceChildren(detail(one));return}
 const P=S.people,n=f=>P.filter(f).length;
 const item=(k,label,f)=>h('button',{className:k===cur?'on':'',onclick:()=>{cur=k;render()}},h('span',{textContent:label}),h('b',{textContent:n(f)}));
 const F={all:()=>true,today:today};for(const [k] of STAGES){F[k]=p=>p.stage===k;F['lost_'+k]=p=>p.stage==='out'&&p.outFrom===k}
