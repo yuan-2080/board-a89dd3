@@ -119,10 +119,14 @@ const order=['interview','schedule','phone','resume','pass','out'];
 const l=P.filter(F[cur]).sort((a,b)=>(upcoming(a)===upcoming(b)?0:upcoming(a)-upcoming(b))||order.indexOf(a.stage)-order.indexOf(b.stage));
 $('list').replaceChildren(...(l.length?l.map(p=>h('button',{className:'card',onclick:()=>location.hash='p='+p.id},
 h('span',{className:'tag '+p.stage,textContent:tagName(p)}),h('b',{textContent:p.name}),h('div',{className:'m',textContent:p.school||''}),
-h('div',{textContent:meetAt(p)?(today(p)?'今天 ':'')+p.time+' 面试':p.avail||''}),progress(p)?h('div',{className:'prog',textContent:progress(p)}):null,p.watch?h('div',{className:'m',textContent:'疑点：'+p.watch}):null,p.stage==='interview'?cardJudge(p):null)):[h('p',{className:'m',textContent:'暂时没有人'})]))}
-function cardJudge(p){const act=(e,ok)=>{e.stopPropagation();if(!confirm(p.name+(ok?' 面试通过？':' 面试不通过？')))return;
-queue.then(()=>save(p.id,ok?{stage:'pass'}:{stage:'out',outFrom:'interview'},ok?'面试通过 → 通过':'不通过 → 淘汰',true))};
-return h('div',{className:'cj'},h('span',{className:'cb yes',role:'button',textContent:'通过',onclick:e=>act(e,true)}),h('span',{className:'cb no',role:'button',textContent:'不通过',onclick:e=>act(e,false)}))}
+h('div',{textContent:meetAt(p)?(today(p)?'今天 ':'')+p.time+' 面试':p.avail||''}),progress(p)?h('div',{className:'prog',textContent:progress(p)}):null,p.watch?h('div',{className:'m',textContent:'疑点：'+p.watch}):null,p.stage==='interview'||p.stage==='phone'?cardJudge(p):null)):[h('p',{className:'m',textContent:'暂时没有人'})]))}
+function cardJudge(p){const ph=p.stage==='phone',L=ph?['电话通过','不通过']:['通过','不通过'];
+const act=(e,ok)=>{e.stopPropagation();
+if(ph&&ok&&HARD.some(q=>p.checks?.[q]!=='过'))return alert('硬条件要全部为“过”才能进入约面，请先进详情页确认');
+if(!confirm(p.name+(ph?(ok?' 电话沟通通过，进入约面？':' 电话沟通不通过？'):(ok?' 面试通过？':' 面试不通过？'))))return;
+const to=ph?'schedule':'pass',msg=ok?(ph?'电话通过 → 约面':'面试通过 → 通过'):'不通过 → 淘汰';
+queue.then(()=>save(p.id,ok?{stage:to}:{stage:'out',outFrom:p.stage},msg,true))};
+return h('div',{className:'cj'},h('span',{className:'cb yes',role:'button',textContent:L[0],onclick:e=>act(e,true)}),h('span',{className:'cb no',role:'button',textContent:L[1],onclick:e=>act(e,false)}))}
 window.onhashchange=()=>{if(!$('app').hidden){render();scrollTo(0,0);if(!location.hash)queue=queue.then(async()=>{await load();if(!location.hash)render()}).catch(()=>say('没能取到最新数据，点刷新重试'))}};
 async function start(){try{await load();$('login').hidden=true;$('app').hidden=false;render();say('')}catch(e){$('login').hidden=false;say(await why(e))}}
 async function why(e){
