@@ -7,14 +7,14 @@ dialog{width:min(680px,92vw);border:0;border-radius:12px;padding:18px}dialog::ba
 @media(max-width:700px){.wrap{display:block}aside{width:auto;position:static}}.mtg{background:#fff;border:2px solid #2452d6;border-radius:10px;padding:14px;margin:12px 0}.mtg pre{font:15px/1.9 system-ui;margin:0 0 10px;white-space:pre-wrap;word-break:break-all;user-select:all}
 #page{width:100%}.steps{display:flex;gap:6px;margin:10px 0}.steps span{flex:1;text-align:center;padding:6px;border-radius:8px;background:#e6e8ee;color:#667}.steps span.done{background:#dbe4fb;color:#2452d6}.steps span.on{background:#2452d6;color:#fff}.steps span.lost{background:#b3261e;color:#fff}
 .board{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}.panel{background:#fff;border:1px solid #e2e4ea;border-radius:12px;padding:14px}.panel .mtg{margin-top:0}.tabs button.on{background:#1c2030;color:#fff}
-@media(max-width:860px){.board{grid-template-columns:1fr}}.res img{width:100%;border:1px solid #cbd0dc;border-radius:8px;margin-top:8px}.ol{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:6px 16px}.ol h3,.ol h4{margin:14px 0 4px}#page .top b{font-size:22px}input,textarea{box-sizing:border-box;max-width:100%}</style>
+@media(max-width:860px){.board{grid-template-columns:1fr}}.res img{width:100%;border:1px solid #cbd0dc;border-radius:8px;margin-top:8px}.ol{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:6px 16px}.ol h3,.ol h4{margin:14px 0 4px}#page .top b{font-size:22px}input,textarea{box-sizing:border-box;max-width:100%}.q{padding:5px 0;border-bottom:1px solid #eee}.q .add{font-size:12px;padding:0 8px;margin-left:8px;color:#667}.note{min-height:44px;margin-top:4px;background:#fffbe8}textarea.edit{min-height:420px}</style>
 <main><h2>实习生招聘流程</h2><div id="msg"></div>
 <form id="login" hidden><p>请粘贴访问钥匙（只需一次，保存在本浏览器）</p><input type="password" id="key" size="40" required> <button class="p">进入</button></form>
 <form id="setup" hidden><p><b>设置密码登录（只做一次）</b></p><p>访问钥匙<br><input type="password" id="sk" size="40" required></p><p>自己定一个密码：至少 16 位，建议四个不相关的词<br><input type="password" id="s1" size="40" required></p><p>再输一次<br><input type="password" id="s2" size="40" required></p><button class="p">生成</button><textarea id="out" readonly hidden></textarea></form>
 <div id="app" hidden><div class="wrap"><aside><div class="row"><button id="reload">刷新</button><button id="add">＋ 新增</button></div><nav id="nav"></nav></aside><section><div id="list"></div></section></div><div id="page" hidden></div></div></main>
 <script>
 const REPO='yuan-2080/board-data-bfeb6a', DEMO=['localhost','127.0.0.1'].includes(location.hostname);
-const STAGES=[['resume','简历初筛'],['phone','电话沟通'],['schedule','约面'],['interview','面试'],['pass','通过'],['out','淘汰']];
+const STAGES=[['resume','简历初筛'],['phone','电话沟通'],['schedule','约面'],['interview','面试前'],['live','面试中'],['pass','通过'],['out','淘汰']];
 const HARD=['接受不能转正','能实习满4个月（问到具体日期）','每周至少4天','能到深圳前海坐班','接受晚班','接受日薪标准','学业冲突可安排'];
 let S={people:[]},sha,cur='all',sel=null;
 const $=i=>document.getElementById(i), say=t=>$('msg').textContent=t;
@@ -24,12 +24,12 @@ async function api(method,body){const r=await fetch(`https://api.github.com/repo
 async function load(){if(DEMO){S=JSON.parse(localStorage.demo||'{"people":[]}');return}const j=await api('GET');sha=j.sha;S=JSON.parse(dec(j.content))}
 let queue=Promise.resolve();
 const live=id=>S.people.find(x=>x.id===id);
-function apply(id,patch,msg){let p=live(id);if(!p){p={id,checks:{},log:[]};S.people.push(p)}const {checks,...rest}=patch;Object.assign(p,rest);if(checks)p.checks={...p.checks,...checks};if(msg)(p.log||=[]).push(msg)}
+function apply(id,patch,msg){let p=live(id);if(!p){p={id,checks:{},log:[]};S.people.push(p)}const {checks,qnotes,...rest}=patch;Object.assign(p,rest);if(qnotes)p.qnotes={...p.qnotes,...qnotes};if(checks)p.checks={...p.checks,...checks};if(msg)(p.log||=[]).push(msg)}
 function save(id,patch,msg,redraw){if(msg)msg=new Date().toLocaleString('zh-CN')+' '+msg;apply(id,patch,msg);queue=queue.then(async()=>{say('保存中…');for(let i=0;i<3;i++){try{await load();apply(id,patch,msg);if(DEMO)localStorage.demo=JSON.stringify(S);else sha=(await api('PUT',{message:'update',content:enc(JSON.stringify(S,null,1)),sha})).content.sha;say('已保存');if(redraw)render();return}catch(e){if(e!==409){say(e===403||e===404?'没有保存成功：钥匙只能读不能写，把 Contents 改成 Read and write':'没有保存成功（'+e+'），请刷新后重试');return}}}say('有人同时在改，请刷新后重试')})}
 const questions=p=>['开场：自我介绍；为什么做内容运营；最早到岗日和结束日','简历追问：'+(p.watch||'挑一段经历，问本人具体做了什么、数据多少'),'市场：平时看哪些信源？最近印象最深的港美股热点和你的判断','现场题：NVIDIA 盘后大涨 8%，给一个社区帖标题和两句导语','执行：重复性工作能否接受；话题没人参与怎么补救','收尾：反问；告知答复时间'].join('\n');
 const stageName=k=>STAGES.find(x=>x[0]===k)?.[1]||k;
-const today=p=>{const n=new Date();return p.stage==='interview'&&(p.time||'').startsWith((n.getMonth()+1)+'/'+n.getDate()+' ')};
-const tagName=p=>p.stage==='interview'?'待面试':p.stage==='out'?(p.outFrom?stageName(p.outFrom)+'流失':'淘汰'):p.stage==='pass'?'通过':'待'+stageName(p.stage);
+const today=p=>{const n=new Date();return ['interview','live'].includes(p.stage)&&(p.time||'').startsWith((n.getMonth()+1)+'/'+n.getDate()+' ')};
+const tagName=p=>p.stage==='interview'?'待面试':p.stage==='live'?'面试中':p.stage==='out'?(p.outFrom?stageName(p.outFrom)+'流失':'淘汰'):p.stage==='pass'?'通过':'待'+stageName(p.stage);
 const invite=p=>`${p.name} 金融内容运营实习生\n时间：${p.time||'待定'}（北京时间）\n腾讯会议号：${p.mid||'待定'}\n会议链接：${p.link||'待定'}`;
 function meeting(id){const p=live(id);const box=h('div',{className:'mtg',id:'mtg'});if(!(p.time||p.mid||p.link)){box.hidden=true;return box}
 const b=h('button',{className:'p',textContent:'一键复制会议信息',onclick:()=>navigator.clipboard.writeText(invite(live(id))).then(()=>{b.textContent='已复制 ✓';setTimeout(()=>b.textContent='一键复制会议信息',1500)})});
@@ -39,19 +39,24 @@ function getFile(path){return cache[path]||=(DEMO?fetch(path):fetch(`https://api
 function resume(p){const box=h('div',{className:'res'});const b=h('button',{textContent:'预览原版简历'+(p.resume?.length?'（'+p.resume.length+' 页）':''),onclick:async()=>{if(box.childElementCount>1){while(box.childElementCount>1)box.lastChild.remove();return}
 try{say('加载简历…');const imgs=await Promise.all(p.resume.map(async x=>h('img',{alt:p.name+' 简历',src:URL.createObjectURL(new Blob([await getFile(x)],{type:'image/jpeg'}))})));box.append(...imgs);say('')}catch(e){say('简历加载失败（'+e+'）')}}});
 if(!p.resume?.length){b.disabled=true;b.textContent='还没有上传简历（把文件发给 Claude）'}box.append(b);return box}
-function outline(p){const box=h('div');const out=h('div',{className:'ol',hidden:true});let text='';
-const cp=h('button',{textContent:'复制提纲',hidden:true,onclick:()=>navigator.clipboard.writeText(text).then(()=>say('已复制'))});
-const b=h('button',{className:'p',textContent:p.outline?'一键生成面试提纲':'生成面试提纲（复制指令发给 Claude）',onclick:async()=>{
-if(!p.outline)return navigator.clipboard.writeText(`用面试 skill 给 ${p.name} 生成面试提纲，并更新到招聘看板`).then(()=>say('指令已复制，发给 Claude'));
-try{text=await (await getFile(p.outline)).text()}catch(e){return say('提纲加载失败（'+e+'）')}
-out.replaceChildren(...text.split('\n').filter(l=>l.trim()).map(l=>{const m=l.match(/^(#+) (.*)/);if(m)return h(m[1].length<3?'h3':'h4',{textContent:m[2]});return h('div',{textContent:l.replace(/^- /,'• ').replace(/\*\*/g,'')})}));out.hidden=cp.hidden=false}});
-box.append(h('div',{className:'row'},b,cp),out);return box}
-function steps(p){const keys=['resume','phone','schedule','interview','pass'],names=['简历初筛','电话沟通','约面','面试','通过'],at=keys.indexOf(p.stage==='out'?p.outFrom:p.stage);
+function outline(p){const box=h('div');
+if(!p.outline&&!p.outlineText){box.append(h('button',{className:'p',textContent:'生成面试提纲（复制指令发给 Claude）',onclick:()=>navigator.clipboard.writeText(`用面试 skill 给 ${p.name} 生成面试提纲，并更新到招聘看板`).then(()=>say('指令已复制，发给 Claude'))}));return box}
+let text='';const L=()=>live(p.id);
+const view=()=>{const q=L();const out=h('div',{className:'ol'});for(const l of text.split('\n').filter(x=>x.trim())){const m=l.match(/^(#+) (.*)/);if(m){out.append(h(m[1].length<3?'h3':'h4',{textContent:m[2]}));continue}
+const key=l.replace(/^- (\[ \] )?/,'').replace(/\*\*/g,'');const line=h('div',{className:'q'},h('span',{textContent:/^\s*- /.test(l)?'• '+key:key}));
+const note=h('textarea',{className:'note',rows:2,value:q.qnotes?.[key]||'',placeholder:'备注 / 候选人回答'});note.onchange=()=>save(p.id,{qnotes:{[key]:note.value}});
+if(note.value)line.append(note);else{const add=h('button',{className:'add',textContent:'＋备注',onclick:()=>{add.replaceWith(note);note.focus()}});line.append(add)}out.append(line)}
+const extra=h('textarea',{value:q.extra||'',placeholder:'临时想问的问题、整体印象、其他信息'});extra.onchange=()=>save(p.id,{extra:extra.value});out.append(h('h3',{textContent:'补充记录'}),extra);
+box.replaceChildren(h('div',{className:'row'},h('button',{textContent:'编辑提纲',onclick:edit}),h('button',{textContent:'复制提纲和备注',onclick:()=>{const n=L().qnotes||{};navigator.clipboard.writeText(text.split('\n').map(l=>{const k=l.replace(/^- (\[ \] )?/,'').replace(/\*\*/g,'');return n[k]?l+'\n  备注：'+n[k]:l}).join('\n')+(L().extra?'\n\n## 补充记录\n'+L().extra:'')).then(()=>say('已复制'))}})),out)};
+const edit=()=>{const t=h('textarea',{value:text,className:'edit'});box.replaceChildren(h('p',{className:'m',textContent:'直接增删改。以 ## 开头的是标题，以 - 开头的是问题。改动问题的文字后，它原来的备注不再跟随显示。'}),t,h('div',{className:'row'},h('button',{className:'p',textContent:'保存提纲',onclick:()=>{text=t.value;save(p.id,{outlineText:text},'修改提纲');view()}}),h('button',{textContent:'取消',onclick:view})))};
+if(p.outlineText){text=p.outlineText;view()}else{box.textContent='加载提纲…';getFile(p.outline).then(f=>f.text()).then(t=>{text=t;view()}).catch(e=>box.textContent='提纲加载失败（'+e+'），请刷新')}
+return box}
+function steps(p){const keys=['resume','phone','schedule','interview','live','pass'],names=['简历初筛','电话沟通','约面','面试前','面试中','通过'],at=keys.indexOf(p.stage==='out'?p.outFrom:p.stage);
 return h('div',{className:'steps'},...names.map((n,i)=>h('span',{className:i<at?'done':i===at?(p.stage==='out'?'lost':'on'):'',textContent:i===at&&p.stage==='out'?n+'（流失）':n})))}
 function layout(p,d,b){const [back,title,mtg,res,ol]=[...d.children];const left=h('div',{className:'panel'},mtg,b),body=h('div');
 const tabs=h('div',{className:'row tabs'});const show=(t,el)=>{body.replaceChildren(el);[...tabs.children].forEach(x=>x.className=x===t?'on':'')};
 const tr=h('button',{textContent:'原版简历'}),to=h('button',{textContent:'面试提纲'});tr.onclick=()=>show(tr,res);to.onclick=()=>show(to,ol);tabs.append(tr,to);
-const rb=res.querySelector('button'),ob=ol.querySelector('button');if(p.resume?.length){rb.hidden=true;rb.click()}if(p.outline){ob.hidden=true;ob.click()}show(tr,res);
+const rb=res.querySelector('button');if(p.resume?.length){rb.hidden=true;rb.click()}if(p.stage==='live')show(to,ol);else show(tr,res);
 return h('div',{},back,title,steps(p),h('div',{className:'board'},left,h('div',{className:'panel'},tabs,body)))}
 function detail(p){const d=h('div',{},h('button',{textContent:'← 返回全部候选人',onclick:()=>location.hash=''}),h('div',{className:'row top'},h('b',{textContent:p.name}),h('span',{className:'m',textContent:tagName(p)+' · '+(p.school||'')})),meeting(p.id),resume(p),outline(p));
 const field=(k,label,area)=>{const i=h(area?'textarea':'input',{value:p[k]||''});if(!area)i.style.width='100%';i.onchange=()=>{save(p.id,{[k]:i.value});if(['time','mid','link'].includes(k))$('mtg').replaceWith(meeting(p.id))};return h('div',{},h('label',{textContent:label}),i)};
@@ -62,13 +67,14 @@ const b=h('div',{},field('avail','到岗与时长'),field('watch','简历疑点'
 if(p.stage==='resume')b.append(field('school','学校与年级'),h('div',{className:'row'},go('phone','简历通过','p'),go('out','不通过','r')));
 if(p.stage==='phone'){b.append(h('label',{textContent:'硬条件'}));for(const q of HARD){const s=h('select',{},...['未问','过','不过'].map(v=>h('option',{textContent:v})));s.value=p.checks?.[q]||'未问';s.onchange=()=>save(p.id,{checks:{[q]:s.value}});b.append(h('div',{className:'ck'},q,s))}
 b.append(field('notes','沟通记录：热点、作品、信源、疑点回答',1),h('div',{className:'row'},go('schedule','电话通过','p',()=>HARD.some(q=>live(p.id).checks?.[q]!=='过')&&'硬条件要全部为“过”才能进入约面'),go('out','不通过','r')))}
-if(p.stage==='schedule'||p.stage==='interview'){b.append(h('details',{open:!(p.time&&p.link)},h('summary',{textContent:p.time&&p.link?'修改会议信息':'填写会议信息'}),field('time','面试时间（如 12/25 15:00）'),field('mid','腾讯会议号'),field('link','会议链接')));
+if(['schedule','interview','live'].includes(p.stage)){b.append(h('details',{open:!(p.time&&p.link)},h('summary',{textContent:p.time&&p.link?'修改会议信息':'填写会议信息'}),field('time','面试时间（如 12/25 15:00）'),field('mid','腾讯会议号'),field('link','会议链接')));
 if(p.stage==='schedule')b.append(h('div',{className:'row'},copy(`帮我建腾讯会议：${p.name} 金融内容运营实习生，${p.time||'时间待定'}`,'复制建会指令（发给 Claude）')));
 if(!p.outline){const q=field('questions','面试问题',1);q.querySelector('textarea').value=p.questions||questions(p);q.querySelector('textarea').style.minHeight='160px';b.append(q)}
 b.append(h('div',{className:'row'},link(p.link,'进入会议'),null));
 if(p.stage==='schedule')b.append(h('div',{className:'row'},go('interview','已发邀请','p',()=>(!live(p.id).time||!live(p.id).link)&&'先填面试时间和会议链接'),go('out','取消','r')))}
-if(['interview','pass','out'].includes(p.stage))b.append(field('fbYuan',(S.reviewers?.[0]||'面试官1')+' 评价',1),field('fbGrace',(S.reviewers?.[1]||'面试官2')+' 评价',1));
-if(p.stage==='interview')b.append(h('div',{className:'row'},go('pass','面试通过','p'),go('out','不通过','r')));
+if(['live','pass','out'].includes(p.stage))b.append(field('fbYuan',(S.reviewers?.[0]||'面试官1')+' 评价',1),field('fbGrace',(S.reviewers?.[1]||'面试官2')+' 评价',1));
+if(p.stage==='interview')b.append(h('div',{className:'row'},go('live','开始面试','p'),go('out','不通过 / 取消','r')));
+if(p.stage==='live')b.append(h('div',{className:'row'},go('pass','面试通过','p'),go('out','不通过','r'),go('interview','退回面试前','')));
 if(p.stage==='pass'||p.stage==='out')b.append(h('div',{className:'row'},go('phone','退回电话沟通','')));
 if(p.log?.length)b.append(h('div',{className:'m',textContent:'记录：'+p.log.slice(-4).join('；')}));return layout(p,d,b)}
 function render(){const one=location.hash.startsWith('#p=')&&live(location.hash.slice(3));
@@ -77,13 +83,13 @@ const P=S.people,n=f=>P.filter(f).length;
 const item=(k,label,f)=>h('button',{className:k===cur?'on':'',onclick:()=>{cur=k;render()}},h('span',{textContent:label}),h('b',{textContent:n(f)}));
 const F={all:()=>true,today:today};for(const [k] of STAGES){F[k]=p=>p.stage===k;F['lost_'+k]=p=>p.stage==='out'&&p.outFrom===k}
 $('nav').replaceChildren(item('all','全部',F.all),item('today','今天面试',F.today),h('h4',{textContent:'流程节点'}),
-...[['resume','待简历初筛'],['phone','待电话沟通'],['schedule','待约面'],['interview','待面试'],['pass','已通过'],['out','已淘汰']].map(([k,l])=>item(k,l,F[k])),
-h('h4',{textContent:'流失在哪一步'}),...[['resume','简历初筛'],['phone','电话沟通'],['schedule','约面'],['interview','面试']].map(([k,l])=>item('lost_'+k,l,F['lost_'+k])));
-const order=['interview','schedule','phone','resume','pass','out'];
+...[['resume','待简历初筛'],['phone','待电话沟通'],['schedule','待约面'],['interview','待面试'],['live','面试中'],['pass','已通过'],['out','已淘汰']].map(([k,l])=>item(k,l,F[k])),
+h('h4',{textContent:'流失在哪一步'}),...[['resume','简历初筛'],['phone','电话沟通'],['schedule','约面'],['interview','面试前'],['live','面试中']].map(([k,l])=>item('lost_'+k,l,F['lost_'+k])));
+const order=['live','interview','schedule','phone','resume','pass','out'];
 const l=P.filter(F[cur]).sort((a,b)=>order.indexOf(a.stage)-order.indexOf(b.stage)||(a.time||'~').localeCompare(b.time||'~'));
 $('list').replaceChildren(...(l.length?l.map(p=>h('button',{className:'card',onclick:()=>location.hash='p='+p.id},
 h('span',{className:'tag '+p.stage,textContent:tagName(p)}),h('b',{textContent:p.name}),h('div',{className:'m',textContent:p.school||''}),
-h('div',{textContent:p.stage==='interview'&&p.time?(today(p)?'今天 ':'')+p.time+' 面试':p.avail||''}),p.watch?h('div',{className:'m',textContent:'疑点：'+p.watch}):null)):[h('p',{className:'m',textContent:'暂时没有人'})]))}
+h('div',{textContent:['interview','live'].includes(p.stage)&&p.time?(today(p)?'今天 ':'')+p.time+' 面试':p.avail||''}),p.watch?h('div',{className:'m',textContent:'疑点：'+p.watch}):null)):[h('p',{className:'m',textContent:'暂时没有人'})]))}
 window.onhashchange=()=>{if(!$('app').hidden){render();scrollTo(0,0)}};
 async function start(){try{await load();$('login').hidden=true;$('app').hidden=false;render();say('')}catch(e){$('login').hidden=false;say(await why(e))}}
 async function why(e){
