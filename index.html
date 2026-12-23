@@ -74,11 +74,16 @@ const AIP={dashscope:null,openrouter:['OpenRouter','https://openrouter.ai/api/v1
 let SHARED_AI=null;const aiCfg=()=>JSON.parse(localStorage.ai||'null')||SHARED_AI;
 async function loadSharedAI(){try{SHARED_AI=JSON.parse(await (await fetchFile('config/ai.json')).text())}catch{SHARED_AI=null}}
 const JOB='岗位：长桥（Longbridge）金融内容运营实习生，做港美股内容社区：热点监控与选题、社区帖子和话题运营、写标题导语、配图、活动。深圳前海现场办公，要求连续实习 4 个月以上、每周至少 4 天，接受晚班（14:00–17:30 到岗 + 19:00–23:30 远程），没有转正机会。';
-async function ai(msgs,vision){const c=aiCfg();if(!c?.key)throw '还没设置 AI，点左边的“AI 设置”';const model=vision?c.vmodel:c.model;
-if(!model)throw vision?'这份简历是图片，要在“AI 设置”里填识图模型':'“AI 设置”里还没填模型';
-const r=await fetch(c.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.key},body:JSON.stringify({model,messages:msgs,temperature:.3})});
-const j=await r.json().catch(()=>({}));if(!r.ok)throw 'AI 调用失败（'+r.status+'）'+(j.error?.message||j.message||'');
-const t=j.choices?.[0]?.message?.content;if(!t)throw 'AI 没有返回内容';return typeof t==='string'?t:t.map(x=>x.text||'').join('')}
+async function aiCall(c,model,msgs){const r=await fetch(c.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+c.key},body:JSON.stringify({model,messages:msgs,temperature:.3})});
+const j=await r.json().catch(()=>({}));if(!r.ok)throw {status:r.status,msg:'AI 调用失败（'+r.status+'，模型 '+model+'）'+(j.error?.message||j.message||'')};
+const t=j.choices?.[0]?.message?.content;if(!t)throw {status:0,msg:'AI 没有返回内容（模型 '+model+'）'};return typeof t==='string'?t:t.map(x=>x.text||'').join('')}
+const VFALL=['qwen3-vl-plus','qwen-vl-max','qwen3-vl-flash','qwen-vl-plus','qwen-vl-max-latest'];
+async function ai(msgs,vision){const c=aiCfg();if(!c?.key)throw '还没设置 AI，点左边的“AI 设置”';
+if(!vision){if(!c.model)throw '“AI 设置”里还没填模型';try{return await aiCall(c,c.model,msgs)}catch(e){throw e.msg||e}}
+const tries=[...new Set([c.vmodel,c.model,...VFALL].filter(Boolean))];let last;
+for(const m of tries){try{const t=await aiCall(c,m,msgs);if(m!==c.vmodel)rememberV(m);return t}catch(e){last=e;if(!(e.status===400||e.status===404))break}}
+throw (last?.msg||last)+'。百炼上没找到能看图的模型：去百炼“模型”页找一个支持图片输入的模型，把名字填到“AI 设置”的识图模型'}
+async function rememberV(m){const c={...aiCfg(),vmodel:m};if(localStorage.ai)localStorage.ai=JSON.stringify(c);else{SHARED_AI=c;try{await putFile('config/ai.json',new Blob([JSON.stringify(c)],{type:'application/json'}))}catch{}}say('识图模型已自动换成 '+m)}
 const blob64=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)});
 async function resumeInput(p){if((p.rtext||'').trim().length>80)return {text:p.rtext};const imgs=await Promise.all((p.resume||[]).slice(0,3).map(x=>getFile(x).then(blob64)));if(!imgs.length)throw p.name+' 没有简历文件';return {imgs}}
 const userMsg=(ask,inp)=>inp.imgs?{role:'user',content:[{type:'text',text:ask},...inp.imgs.map(u=>({type:'image_url',image_url:{url:u}}))]}:{role:'user',content:ask+'\n\n简历全文：\n'+inp.text};
