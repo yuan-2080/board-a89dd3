@@ -68,7 +68,9 @@ function summary(p){const c=p.checks||{},fail=HARD.filter(q=>c[q]==='不过'),to
 const hard=todo.length===HARD.length?'未记录':fail.length||todo.length?[fail.length&&'未过：'+fail.join('、'),todo.length&&'还没确认：'+todo.join('、')].filter(Boolean).join('；'):'全部通过';
 return h('div',{className:'sum'},h('b',{textContent:'电话沟通小结'}),...[['到岗',p.avail],['硬条件',hard],['沟通记录',p.notes],['待追问',p.watch]].filter(x=>x[1]).map(([k,t])=>h('p',{textContent:k+'：'+t})))}
 const ATTQ='必问 · 态度：你觉得自己是个认真的人吗？给自己的认真程度打几分',ATT='\u0001ATT';
-function withAtt(ls){const i=ls.findIndex((l,k)=>k>0&&/^#+ /.test(l)&&ls.slice(0,k).some(x=>/^#+ /.test(x)));ls=ls.slice();ls.splice(i<0?ls.length:i,0,ATT);return ls}
+function withAtt(ls){ls=ls.slice();const hd=l=>(l.match(/^(#+) /)||[])[1]?.length||0;let k=ls.findIndex(l=>hd(l)&&/执行|情景/.test(l));
+if(k>=0){const lv=hd(ls[k]);let e=ls.findIndex((l,n)=>n>k&&hd(l)&&hd(l)<=lv);ls.splice(e<0?ls.length:e,0,ATT);return ls}
+k=ls.findIndex((l,n)=>n>0&&hd(l)&&ls.slice(0,n).some(x=>hd(x)));ls.splice(k<0?ls.length:k,0,ATT);return ls}
 function attitude(p){const g=h('span',{className:'seg score'});const paint=()=>[...g.children].forEach(x=>x.classList.toggle('on',String(live(p.id).attScore||'')===x.textContent));
 g.append(...[1,2,3,4,5,6,7,8,9,10].map(n=>h('button',{textContent:String(n),onclick:()=>{save(p.id,{attScore:String(live(p.id).attScore)===String(n)?'':String(n)});paint()}})));
 const why=h('textarea',{className:'note',rows:2,value:p.attWhy||'',placeholder:'为什么打这个分？举了什么例子'});why.onchange=()=>save(p.id,{attWhy:why.value});paint();
