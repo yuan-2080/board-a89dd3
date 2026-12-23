@@ -59,6 +59,11 @@ const avail=t.split('\n').map(l=>l.trim()).filter(l=>l.length<60&&/到岗|每周
 return {name,school:[sch,deg,gr].filter(Boolean).join(' '),avail}}
 async function putFile(path,blob){if(!DEMO){const b64=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result.split(',')[1]);fr.readAsDataURL(blob)});
 const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`,{method:'PUT',headers:{Authorization:'Bearer '+localStorage.k,Accept:'application/vnd.github+json'},body:JSON.stringify({message:'resume '+path,content:b64})});if(!r.ok)throw r.status===403||r.status===404?'钥匙没有写权限':'上传失败 '+r.status}cache[path]=Promise.resolve(blob)}
+function room(change){let r=JSON.parse(localStorage.room||'null');if(r&&!change)return r;
+const mid=prompt('个人会议室的会议号（腾讯会议 App →“个人会议室”里能看到）',r?.mid||'');if(!mid)return null;
+const link=prompt('个人会议室的邀请链接（以 https://meeting.tencent.com/ 开头）',r?.link||'');if(!link)return null;
+if(!/^https:\/\/meeting\.tencent\.com\//.test(link.trim())){alert('链接要以 https://meeting.tencent.com/ 开头');return null}
+r={mid:mid.trim(),link:link.trim()};localStorage.room=JSON.stringify(r);say('个人会议室已保存在这台电脑的浏览器里');return change?null:r}
 const unparsed=()=>S.people.filter(p=>p.parsed==='auto'||p.parsed==='none');
 function getFile(path){return cache[path]||=fetchFile(path).catch(e=>{delete cache[path];throw e})}
 function resume(p){const box=h('div',{className:'res'});const b=h('button',{textContent:'预览原版简历'+(p.resume?.length?'（'+p.resume.length+' 页）':''),onclick:async()=>{if(box.childElementCount>1){while(box.childElementCount>1)box.lastChild.remove();return}
@@ -115,7 +120,9 @@ g.append(...['过','不过'].map(v=>h('button',{textContent:v,className:v==='过
 b.append(field('notes','沟通记录：热点、作品、信源、疑点回答',1));
 if(now)b.append(h('div',{className:'row'},go('schedule','电话通过','p',()=>HARD.some(q=>live(p.id).checks?.[q]!=='过')&&'硬条件要全部为“过”才能进入约面'),go('out','不通过','r')))}
 if(v==='schedule'){b.append(field('time','面试时间（如 12/25 15:00）'),field('mid','腾讯会议号'),field('link','会议链接'),
-h('div',{className:'row'},copy(`帮我建腾讯会议：${p.name} 金融内容运营实习生，${p.time||'时间待定'}`,'复制建会指令（发给 Claude）')));
+h('div',{className:'row'},h('button',{className:'p',textContent:'一键填入我的个人会议室',onclick:()=>{const r=room(false);if(r)save(p.id,{mid:r.mid,link:r.link},'填入个人会议室',true)}}),
+h('button',{className:'lite',textContent:'设置 / 更换个人会议室',onclick:()=>room(true)}),copy(`帮我建腾讯会议：${p.name} 金融内容运营实习生，${p.time||'时间待定'}`,'复制建会指令（发给 Claude）')),
+h('div',{className:'m',textContent:'个人会议室号码和链接是固定的，每场都用同一个；在腾讯会议里给个人会议室打开“等候室”，上一场没结束时下一位会先在等候室里等。'}));
 if(now)b.append(h('div',{className:'row'},go('interview','已发邀请','p',()=>(!live(p.id).time||!live(p.id).link)&&'先填面试时间和会议链接'),go('out','取消','r')))}
 if(v==='interview'||v==='pass'){b.append(summary(p));
 if(!p.outline){const q=field('questions','面试问题',1);q.querySelector('textarea').value=p.questions||questions(p);q.querySelector('textarea').style.minHeight='160px';b.append(q)}
