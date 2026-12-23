@@ -69,7 +69,7 @@ save(p.id,{mid:r.mid,link:r.link,...(r.time?{time:r.time}:{})},'粘贴腾讯会�
 return h('div',{className:'inv'},h('label',{textContent:'建会议（每场一个单独链接）'}),
 h('div',{className:'row'},h('button',{className:'p',textContent:'① 复制会议主题，打开腾讯会议预约页',onclick:()=>{navigator.clipboard.writeText(topic).then(()=>say('已复制主题「'+topic+'」，在预约页粘贴到会议主题，选好时间后保存，再点「复制邀请」'));window.open('https://meeting.tencent.com/user-center/user-meeting-list/schedule','_blank','noopener')}})),
 h('div',{className:'m',textContent:'② 预约成功后点「复制邀请」，粘贴到下面：'}),ta)}
-const AIP={dashscope:null,openrouter:['OpenRouter','https://openrouter.ai/api/v1'],siliconflow:['硅基流动','https://api.siliconflow.cn/v1'],deepseek:['DeepSeek','https://api.deepseek.com'],dashscope:['阿里云百炼','https://dashscope.aliyuncs.com/compatible-mode/v1','qwen-plus','qwen-vl-plus'],custom:['自定义','']};
+const AIP={dashscope:null,openrouter:['OpenRouter','https://openrouter.ai/api/v1'],siliconflow:['硅基流动','https://api.siliconflow.cn/v1'],deepseek:['DeepSeek','https://api.deepseek.com'],dashscope:['阿里云百炼','https://dashscope.aliyuncs.com/compatible-mode/v1','glm-5.4','qwen-vl-plus'],custom:['自定义','']};
 const aiCfg=()=>JSON.parse(localStorage.ai||'null');
 const JOB='岗位：长桥（Longbridge）金融内容运营实习生，做港美股内容社区：热点监控与选题、社区帖子和话题运营、写标题导语、配图、活动。深圳前海现场办公，要求连续实习 4 个月以上、每周至少 4 天，接受晚班（14:00–17:30 到岗 + 19:00–23:30 远程），没有转正机会。';
 async function ai(msgs,vision){const c=aiCfg();if(!c?.key)throw '还没设置 AI，点左边的“AI 设置”';const model=vision?c.vmodel:c.model;
