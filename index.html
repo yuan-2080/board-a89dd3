@@ -2,6 +2,7 @@
 <style>body{font:14px/1.6 system-ui;margin:0;background:#f5f6f8;color:#1c2030}main{max-width:860px;margin:0 auto;padding:20px 14px}input,textarea,select,button{font:inherit;padding:6px 10px;border:1px solid #cbd0dc;border-radius:7px;background:#fff}textarea{width:100%;box-sizing:border-box;min-height:74px}button{cursor:pointer}button.p{background:#2452d6;color:#fff;border-color:#2452d6}button.r{color:#b3261e}nav button.on{background:#1c2030;color:#fff}details{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:10px 14px;margin:8px 0}summary{cursor:pointer;font-weight:600}.m{color:#667;font-weight:400}label{display:block;margin:8px 0 2px;font-weight:600}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}.ck{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #eee;padding:4px 0}#msg{position:sticky;top:0;background:#fff3c4;padding:4px 10px;border-radius:6px}#msg:empty{display:none}</style>
 <main><h2>实习生招聘流程</h2><div id="msg"></div>
 <form id="login" hidden><p>请粘贴访问钥匙（只需一次，保存在本浏览器）</p><input type="password" id="key" size="40" required> <button class="p">进入</button></form>
+<form id="setup" hidden><p><b>设置密码登录（只做一次）</b></p><p>访问钥匙<br><input type="password" id="sk" size="40" required></p><p>自己定一个密码：至少 16 位，建议四个不相关的词<br><input type="password" id="s1" size="40" required></p><p>再输一次<br><input type="password" id="s2" size="40" required></p><button class="p">生成</button><textarea id="out" readonly hidden></textarea></form>
 <div id="app" hidden><nav class="row" id="nav"></nav><div class="row"><button id="reload">刷新</button><button id="add">＋ 新增候选人</button></div><div id="list"></div></div></main>
 <script>
 const REPO='yuan-2080/board-data-bfeb6a', DEMO=['localhost','127.0.0.1'].includes(location.hostname);
@@ -44,8 +45,23 @@ if(e===401)return '① 钥匙本身不对（401）：可能复制不完整、已
 if(e===403)return '② 钥匙权限不够（403）：在钥匙设置里把 Contents 设为 Read and write';
 if(e===404)return '③ 钥匙看不到数据仓库（404）：在钥匙设置的 Repository access 里勾选 '+REPO.split('/')[1]+'，并添加 Contents 权限';
 return '连接失败：'+e+'（检查网络后再试）'}
-$('login').onsubmit=e=>{e.preventDefault();const v=$('key').value.trim();if(!/^(github_pat_|ghp_)/.test(v))return say('这不是访问钥匙。钥匙以 github_pat_ 开头，原来的网页密码已经不用了');localStorage.k=v;start()};
+const VAULT=null;
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))), un=x=>Uint8Array.from(atob(x),c=>c.charCodeAt(0));
+async function derive(pw,salt){const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:600000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+$('login').onsubmit=async e=>{e.preventDefault();const v=$('key').value.trim();
+if(/^(github_pat_|ghp_)/.test(v))localStorage.k=v;
+else{if(!VAULT)return say('还没设置密码登录，请粘贴访问钥匙');say('验证中…');try{localStorage.k=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(VAULT.i)},await derive(v,un(VAULT.s)),un(VAULT.d)))}catch{return say('密码不对')}}
+$('key').value='';start()};
+$('setup').onsubmit=async e=>{e.preventDefault();const k=$('sk').value.trim(),a=$('s1').value.trim();
+if(a!==$('s2').value.trim())return say('两次密码不一样');
+if(a.length<16||/longbridge|password|123456/i.test(a))return say('密码太容易猜：至少 16 位，别用公司名或连续数字');
+say('检查钥匙…');localStorage.k=k;try{await api('GET')}catch(x){delete localStorage.k;return say(await why(x))}
+const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+const d=await crypto.subtle.encrypt({name:'AES-GCM',iv},await derive(a,salt),new TextEncoder().encode(k));
+$('out').value='VAULT '+JSON.stringify({s:b64(salt),i:b64(iv),d:b64(d)});$('out').hidden=false;
+try{await navigator.clipboard.writeText($('out').value);say('已复制。把它粘贴发给 Claude')}catch{say('请复制下面整段发给 Claude')}};
 $('reload').onclick=start;
 $('add').onclick=()=>{const name=prompt('候选人姓名');if(name){cur='resume';save('c'+Date.now(),{name,stage:'resume'},'新增',true)}};
-DEMO||localStorage.k?start():$('login').hidden=false;
+if(VAULT)$('login').querySelector('p').textContent='请输入密码';
+if(location.hash==='#setup')$('setup').hidden=false;else DEMO||localStorage.k?start():$('login').hidden=false;
 </script></html>
