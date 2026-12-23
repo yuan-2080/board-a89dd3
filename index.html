@@ -34,7 +34,7 @@ const meetAt=p=>{const m=active(p)&&/^(\d+)\/(\d+) (\d+):(\d+)/.exec(p.time||'')
 const upcoming=p=>{const d=meetAt(p);return d&&Date.now()-d<36e5?+d:Infinity};
 const today=p=>meetAt(p)?.toDateString()===new Date().toDateString();
 const progress=p=>{const c=Object.values(p.checks||{}),ok=c.filter(v=>v==='过').length,no=c.filter(v=>v==='不过').length;
-return [(ok||no)&&'硬条件 '+ok+'/'+HARD.length+(no?'（'+no+' 项不过）':''),p.attScore&&'态度 '+p.attScore+' 分'+(p.attPass?'（'+p.attPass+'）':''),p.notes&&'有沟通记录',(p.fbYuan||p.fbGrace)&&'已写评价'].filter(Boolean).join(' · ')};
+return [(ok||no)&&'硬条件 '+ok+'/'+HARD.length+(no?'（'+no+' 项不过）':''),p.qscores?.[ATTQ]&&'态度 '+p.qscores[ATTQ]+'/5',p.notes&&'有沟通记录',(p.fbYuan||p.fbGrace)&&'已写评价'].filter(Boolean).join(' · ')};
 const tagName=p=>p.stage==='interview'?'待面试':p.stage==='out'?(p.outFrom?stageName(p.outFrom)+'流失':'淘汰'):p.stage==='pass'?'通过':'待'+stageName(p.stage);
 const invite=p=>`${p.name} 金融内容运营实习生\n时间：${p.time||'待定'}（北京时间）\n腾讯会议号：${p.mid||'待定'}\n会议链接：${p.link||'待定'}`;
 function meeting(id){const p=live(id);const box=h('div',{className:'mtg',id:'mtg'});if(!(p.time||p.mid||p.link)){box.hidden=true;return box}
@@ -49,7 +49,7 @@ if(!p.resume?.length){b.disabled=true;b.textContent='还没有上传简历（把
 function outline(p){const box=h('div');
 if(!p.outline&&!p.outlineText){box.append(h('button',{className:'p',textContent:'生成面试提纲（复制指令发给 Claude）',onclick:()=>navigator.clipboard.writeText(`用面试 skill 给 ${p.name} 生成面试提纲，并更新到招聘看板`).then(()=>say('指令已复制，发给 Claude'))}));return box}
 let text='';const L=()=>live(p.id);
-const view=()=>{const q=L();const out=h('div',{className:'ol'});for(const l of withAtt(text.split('\n')).filter(x=>x.trim())){if(l===ATT){out.append(attitude(live(p.id)));continue}const m=l.match(/^(#+) (.*)/);if(m){out.append(h(m[1].length<3?'h3':'h4',{textContent:m[2]}));continue}
+const view=()=>{const q=L();const out=h('div',{className:'ol'});for(const l of withAtt(text.split('\n')).filter(x=>x.trim())){const m=l.match(/^(#+) (.*)/);if(m){out.append(h(m[1].length<3?'h3':'h4',{textContent:m[2]}));continue}
 const key=l.replace(/^- (\[ \] )?/,'').replace(/\*\*/g,'');const line=h('div',{className:'q'},h('span',{textContent:/^\s*- /.test(l)?'• '+key:key}));
 const sc=h('span',{className:'qscore'});const sp=()=>[...sc.children].forEach(x=>x.classList.toggle('on',String(live(p.id).qscores?.[key]||'')===x.textContent));
 sc.append(...[1,2,3,4,5].map(n=>h('button',{textContent:String(n),title:n+' 分',onclick:()=>{save(p.id,{qscores:{[key]:String(live(p.id).qscores?.[key])===String(n)?'':String(n)}});sp()}})));sp();
@@ -57,7 +57,7 @@ if(/^\s*- /.test(l))line.append(sc);
 const note=h('textarea',{className:'note',rows:2,value:q.qnotes?.[key]||'',placeholder:'备注 / 候选人回答'});note.onchange=()=>save(p.id,{qnotes:{[key]:note.value}});
 if(note.value)line.append(note);else{const add=h('button',{className:'add',textContent:'＋备注',onclick:()=>{add.replaceWith(note);note.focus()}});line.append(add)}out.append(line)}
 const extra=h('textarea',{value:q.extra||'',placeholder:'临时想问的问题、整体印象、其他信息'});extra.onchange=()=>save(p.id,{extra:extra.value});out.append(h('h3',{textContent:'补充记录'}),extra);
-box.replaceChildren(h('div',{className:'row'},h('button',{textContent:'复制提纲和备注',onclick:()=>{const n=L().qnotes||{};navigator.clipboard.writeText(withAtt(text.split('\n')).map(l=>{if(l===ATT){const q=L();return '- '+ATTQ+(q.attScore?'（评分：'+q.attScore+'/10）':'')+(q.attWhy?'\n  备注：'+q.attWhy:'')}const k=l.replace(/^- (\[ \] )?/,'').replace(/\*\*/g,'');const sv=(L().qscores||{})[k];return (sv?l+'（评分：'+sv+'/5）':l)+(n[k]?'\n  备注：'+n[k]:'')}).join('\n')+(L().extra?'\n\n## 补充记录\n'+L().extra:'')).then(()=>say('已复制'))}})),out)};
+box.replaceChildren(h('div',{className:'row'},h('button',{textContent:'复制提纲和备注',onclick:()=>{const n=L().qnotes||{};navigator.clipboard.writeText(withAtt(text.split('\n')).map(l=>{const k=l.replace(/^- (\[ \] )?/,'').replace(/\*\*/g,'');const sv=(L().qscores||{})[k];return (sv?l+'（评分：'+sv+'/5）':l)+(n[k]?'\n  备注：'+n[k]:'')}).join('\n')+(L().extra?'\n\n## 补充记录\n'+L().extra:'')).then(()=>say('已复制'))}})),out)};
 if(p.outlineText){text=p.outlineText;view()}else{const load=()=>{box.textContent='加载提纲…';getFile(p.outline).then(f=>f.text()).then(t=>{text=t;view()}).catch(e=>box.replaceChildren(h('p',{textContent:'提纲加载失败（'+e+'）'}),h('button',{textContent:'重试',onclick:load})))};load()}
 return box}
 const views={};
@@ -67,14 +67,10 @@ return h('div',{className:'steps'},...names.map((n,i)=>h('button',{className:(i<
 function summary(p){const c=p.checks||{},fail=HARD.filter(q=>c[q]==='不过'),todo=HARD.filter(q=>c[q]!=='过'&&c[q]!=='不过');
 const hard=todo.length===HARD.length?'未记录':fail.length||todo.length?[fail.length&&'未过：'+fail.join('、'),todo.length&&'还没确认：'+todo.join('、')].filter(Boolean).join('；'):'全部通过';
 return h('div',{className:'sum'},h('b',{textContent:'电话沟通小结'}),...[['到岗',p.avail],['硬条件',hard],['沟通记录',p.notes],['待追问',p.watch]].filter(x=>x[1]).map(([k,t])=>h('p',{textContent:k+'：'+t})))}
-const ATTQ='必问 · 态度：你觉得自己是个认真的人吗？给自己的认真程度打几分',ATT='\u0001ATT';
+const ATTQ='必问 · 态度：你觉得自己是个认真的人吗？给自己的认真程度打几分，为什么？举个例子',ATT='- '+ATTQ;
 function withAtt(ls){ls=ls.slice();const hd=l=>(l.match(/^(#+) /)||[])[1]?.length||0;let k=ls.findIndex(l=>hd(l)&&/执行|情景/.test(l));
 if(k>=0){const lv=hd(ls[k]);let e=ls.findIndex((l,n)=>n>k&&hd(l)&&hd(l)<=lv);ls.splice(e<0?ls.length:e,0,ATT);return ls}
-k=ls.findIndex((l,n)=>n>0&&hd(l)&&ls.slice(0,n).some(x=>hd(x)));ls.splice(k<0?ls.length:k,0,ATT);return ls}
-function attitude(p){const g=h('span',{className:'seg score'});const paint=()=>[...g.children].forEach(x=>x.classList.toggle('on',String(live(p.id).attScore||'')===x.textContent));
-g.append(...[1,2,3,4,5,6,7,8,9,10].map(n=>h('button',{textContent:String(n),onclick:()=>{save(p.id,{attScore:String(live(p.id).attScore)===String(n)?'':String(n)});paint()}})));
-const why=h('textarea',{className:'note',rows:2,value:p.attWhy||'',placeholder:'为什么打这个分？举了什么例子'});why.onchange=()=>save(p.id,{attWhy:why.value});paint();
-return h('div',{className:'q att'},h('span',{textContent:'• '+ATTQ}),h('div',{},g),why)}
+ls.push(ATT);return ls}
 function screening(p){const st=p.stage==='resume'?'':(p.stage==='out'&&p.outFrom==='resume')?'不通过':'通过';
 const set=v=>{const cur=live(p.id).stage;if(v===st)return;
 delete views[p.id];if(v==='通过')save(p.id,{stage:'phone'},'简历初筛通过',true);
