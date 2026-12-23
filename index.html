@@ -35,7 +35,8 @@ function meeting(id){const p=live(id);const box=h('div',{className:'mtg',id:'mtg
 const b=h('button',{className:'p',textContent:'一键复制会议信息',onclick:()=>navigator.clipboard.writeText(invite(live(id))).then(()=>{b.textContent='已复制 ✓';setTimeout(()=>b.textContent='一键复制会议信息',1500)})});
 box.append(h('pre',{textContent:invite(p).split('\n').join('　｜　')}),b);return box}
 const cache={};
-function getFile(path){return cache[path]||=(DEMO?fetch(path):fetch(`https://api.github.com/repos/${REPO}/contents/${path}`,{headers:{Authorization:'Bearer '+localStorage.k,Accept:'application/vnd.github.raw+json'}})).then(r=>{if(!r.ok){delete cache[path];throw r.status}return r.blob()})}
+async function fetchFile(path){for(let i=0;;i++){try{const r=await (DEMO?fetch(path):fetch(`https://api.github.com/repos/${REPO}/contents/${path}`,{headers:{Authorization:'Bearer '+localStorage.k,Accept:'application/vnd.github.raw+json'}}));if(!r.ok)throw r.status;return await r.blob()}catch(e){if(typeof e==='number')throw e;if(i>=2)throw '连不上 GitHub';await new Promise(w=>setTimeout(w,1000*(i+1)))}}}
+function getFile(path){return cache[path]||=fetchFile(path).catch(e=>{delete cache[path];throw e})}
 function resume(p){const box=h('div',{className:'res'});const b=h('button',{textContent:'预览原版简历'+(p.resume?.length?'（'+p.resume.length+' 页）':''),onclick:async()=>{if(box.childElementCount>1){while(box.childElementCount>1)box.lastChild.remove();return}
 try{say('加载简历…');const imgs=await Promise.all(p.resume.map(async x=>h('img',{alt:p.name+' 简历',src:URL.createObjectURL(new Blob([await getFile(x)],{type:'image/jpeg'}))})));box.append(...imgs);say('')}catch(e){say('简历加载失败（'+e+'）')}}});
 if(!p.resume?.length){b.disabled=true;b.textContent='还没有上传简历（把文件发给 Claude）'}box.append(b);return box}
@@ -48,7 +49,7 @@ const note=h('textarea',{className:'note',rows:2,value:q.qnotes?.[key]||'',place
 if(note.value)line.append(note);else{const add=h('button',{className:'add',textContent:'＋备注',onclick:()=>{add.replaceWith(note);note.focus()}});line.append(add)}out.append(line)}
 const extra=h('textarea',{value:q.extra||'',placeholder:'临时想问的问题、整体印象、其他信息'});extra.onchange=()=>save(p.id,{extra:extra.value});out.append(h('h3',{textContent:'补充记录'}),extra);
 box.replaceChildren(h('div',{className:'row'},h('button',{textContent:'复制提纲和备注',onclick:()=>{const n=L().qnotes||{};navigator.clipboard.writeText(text.split('\n').map(l=>{const k=l.replace(/^- (\[ \] )?/,'').replace(/\*\*/g,'');return n[k]?l+'\n  备注：'+n[k]:l}).join('\n')+(L().extra?'\n\n## 补充记录\n'+L().extra:'')).then(()=>say('已复制'))}})),out)};
-if(p.outlineText){text=p.outlineText;view()}else{box.textContent='加载提纲…';getFile(p.outline).then(f=>f.text()).then(t=>{text=t;view()}).catch(e=>box.textContent='提纲加载失败（'+e+'），请刷新')}
+if(p.outlineText){text=p.outlineText;view()}else{const load=()=>{box.textContent='加载提纲…';getFile(p.outline).then(f=>f.text()).then(t=>{text=t;view()}).catch(e=>box.replaceChildren(h('p',{textContent:'提纲加载失败（'+e+'）'}),h('button',{textContent:'重试',onclick:load})))};load()}
 return box}
 function steps(p){const keys=['resume','phone','schedule','interview','live','pass'],names=['简历初筛','电话沟通','约面','面试前','面试中','通过'],at=keys.indexOf(p.stage==='out'?p.outFrom:p.stage);
 return h('div',{className:'steps'},...names.map((n,i)=>h('span',{className:i<at?'done':i===at?(p.stage==='out'?'lost':'on'):'',textContent:i===at&&p.stage==='out'?n+'（流失）':n})))}
