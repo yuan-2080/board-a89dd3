@@ -5,7 +5,7 @@ aside button{display:flex;justify-content:space-between;width:100%;margin:3px 0;
 .tag{float:right;font-size:12px;border-radius:20px;padding:0 9px;background:#e8edfb;color:#2452d6}.tag.pass{background:#e2f3e6;color:#1d7a36}.tag.out{background:#f3e3e2;color:#b3261e}
 dialog{width:min(680px,92vw);border:0;border-radius:12px;padding:18px}dialog::backdrop{background:#0006}
 @media(max-width:700px){.wrap{display:block}aside{width:auto;position:static}}.mtg{background:#fff;border:2px solid #2452d6;border-radius:10px;padding:14px;margin:12px 0}.mtg pre{font:15px/1.9 system-ui;margin:0 0 10px;white-space:pre-wrap;word-break:break-all;user-select:all}
-#page{max-width:720px}#page .top b{font-size:22px}</style>
+#page{max-width:720px}.res img{width:100%;border:1px solid #cbd0dc;border-radius:8px;margin-top:8px}.ol{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:6px 16px}.ol h3,.ol h4{margin:14px 0 4px}#page .top b{font-size:22px}</style>
 <main><h2>实习生招聘流程</h2><div id="msg"></div>
 <form id="login" hidden><p>请粘贴访问钥匙（只需一次，保存在本浏览器）</p><input type="password" id="key" size="40" required> <button class="p">进入</button></form>
 <form id="setup" hidden><p><b>设置密码登录（只做一次）</b></p><p>访问钥匙<br><input type="password" id="sk" size="40" required></p><p>自己定一个密码：至少 16 位，建议四个不相关的词<br><input type="password" id="s1" size="40" required></p><p>再输一次<br><input type="password" id="s2" size="40" required></p><button class="p">生成</button><textarea id="out" readonly hidden></textarea></form>
@@ -32,7 +32,19 @@ const invite=p=>`${p.name} 金融内容运营实习生\n时间：${p.time||'待�
 function meeting(id){const p=live(id);const box=h('div',{className:'mtg',id:'mtg'});if(!(p.time||p.mid||p.link)){box.hidden=true;return box}
 const b=h('button',{className:'p',textContent:'一键复制会议信息',onclick:()=>navigator.clipboard.writeText(invite(live(id))).then(()=>{b.textContent='已复制 ✓';setTimeout(()=>b.textContent='一键复制会议信息',1500)})});
 box.append(h('pre',{textContent:invite(p)}),b);return box}
-function detail(p){const d=h('div',{},h('button',{textContent:'← 返回全部候选人',onclick:()=>location.hash=''}),h('div',{className:'row top'},h('b',{textContent:p.name}),h('span',{className:'m',textContent:tagName(p)+' · '+(p.school||'')})),meeting(p.id));
+const cache={};
+function getFile(path){return cache[path]||=(DEMO?fetch(path):fetch(`https://api.github.com/repos/${REPO}/contents/${path}`,{headers:{Authorization:'Bearer '+localStorage.k,Accept:'application/vnd.github.raw+json'}})).then(r=>{if(!r.ok){delete cache[path];throw r.status}return r.blob()})}
+function resume(p){const box=h('div',{className:'res'});const b=h('button',{textContent:'预览原版简历'+(p.resume?.length?'（'+p.resume.length+' 页）':''),onclick:async()=>{if(box.childElementCount>1){while(box.childElementCount>1)box.lastChild.remove();return}
+try{say('加载简历…');const imgs=await Promise.all(p.resume.map(async x=>h('img',{alt:p.name+' 简历',src:URL.createObjectURL(new Blob([await getFile(x)],{type:'image/jpeg'}))})));box.append(...imgs);say('')}catch(e){say('简历加载失败（'+e+'）')}}});
+if(!p.resume?.length){b.disabled=true;b.textContent='还没有上传简历（把文件发给 Claude）'}box.append(b);return box}
+function outline(p){const box=h('div');const out=h('div',{className:'ol',hidden:true});let text='';
+const cp=h('button',{textContent:'复制提纲',hidden:true,onclick:()=>navigator.clipboard.writeText(text).then(()=>say('已复制'))});
+const b=h('button',{className:'p',textContent:p.outline?'一键生成面试提纲':'生成面试提纲（复制指令发给 Claude）',onclick:async()=>{
+if(!p.outline)return navigator.clipboard.writeText(`用面试 skill 给 ${p.name} 生成面试提纲，并更新到招聘看板`).then(()=>say('指令已复制，发给 Claude'));
+try{text=await (await getFile(p.outline)).text()}catch(e){return say('提纲加载失败（'+e+'）')}
+out.replaceChildren(...text.split('\n').filter(l=>l.trim()).map(l=>{const m=l.match(/^(#+) (.*)/);if(m)return h(m[1].length<3?'h3':'h4',{textContent:m[2]});return h('div',{textContent:l.replace(/^- /,'• ').replace(/\*\*/g,'')})}));out.hidden=cp.hidden=false}});
+box.append(h('div',{className:'row'},b,cp),out);return box}
+function detail(p){const d=h('div',{},h('button',{textContent:'← 返回全部候选人',onclick:()=>location.hash=''}),h('div',{className:'row top'},h('b',{textContent:p.name}),h('span',{className:'m',textContent:tagName(p)+' · '+(p.school||'')})),meeting(p.id),resume(p),outline(p));
 const field=(k,label,area)=>{const i=h(area?'textarea':'input',{value:p[k]||''});if(!area)i.style.width='100%';i.onchange=()=>{save(p.id,{[k]:i.value});if(['time','mid','link'].includes(k))$('mtg').replaceWith(meeting(p.id))};return h('div',{},h('label',{textContent:label}),i)};
 const go=(to,text,cls,need)=>h('button',{className:cls,textContent:text,onclick:()=>{queue.then(()=>{const no2=need&&need();if(no2)return alert(no2);save(p.id,to==='out'?{stage:to,outFrom:live(p.id).stage}:{stage:to},text+' → '+STAGES.find(s=>s[0]===to)[1],true)})}});
 const link=(u,t)=>/^https:\/\//.test(u||'')?h('a',{href:u,textContent:t,target:'_blank',rel:'noopener noreferrer'}):null;
@@ -41,10 +53,10 @@ const b=h('div',{},field('avail','到岗与时长'),field('watch','简历疑点'
 if(p.stage==='resume')b.append(field('school','学校与年级'),h('div',{className:'row'},go('phone','简历通过','p'),go('out','不通过','r')));
 if(p.stage==='phone'){b.append(h('label',{textContent:'硬条件'}));for(const q of HARD){const s=h('select',{},...['未问','过','不过'].map(v=>h('option',{textContent:v})));s.value=p.checks?.[q]||'未问';s.onchange=()=>save(p.id,{checks:{[q]:s.value}});b.append(h('div',{className:'ck'},q,s))}
 b.append(field('notes','沟通记录：热点、作品、信源、疑点回答',1),h('div',{className:'row'},go('schedule','电话通过','p',()=>HARD.some(q=>live(p.id).checks?.[q]!=='过')&&'硬条件要全部为“过”才能进入约面'),go('out','不通过','r')))}
-if(p.stage==='schedule'||p.stage==='interview'){b.append(field('time','面试时间（如 12/25 15:00）'),field('mid','腾讯会议号'),field('link','会议链接'));
+if(p.stage==='schedule'||p.stage==='interview'){b.append(h('details',{open:!(p.time&&p.link)},h('summary',{textContent:p.time&&p.link?'修改会议信息':'填写会议信息'}),field('time','面试时间（如 12/25 15:00）'),field('mid','腾讯会议号'),field('link','会议链接')));
 if(p.stage==='schedule')b.append(h('div',{className:'row'},copy(`帮我建腾讯会议：${p.name} 金融内容运营实习生，${p.time||'时间待定'}`,'复制建会指令（发给 Claude）')));
-const q=field('questions','面试问题',1);q.querySelector('textarea').value=p.questions||questions(p);q.querySelector('textarea').style.minHeight='160px';b.append(q);
-b.append(h('div',{className:'row'},link(p.link,'进入会议'),link(p.doc,'简历与提纲'),null));
+if(!p.outline){const q=field('questions','面试问题',1);q.querySelector('textarea').value=p.questions||questions(p);q.querySelector('textarea').style.minHeight='160px';b.append(q)}
+b.append(h('div',{className:'row'},link(p.link,'进入会议'),null));
 if(p.stage==='schedule')b.append(h('div',{className:'row'},go('interview','已发邀请','p',()=>(!live(p.id).time||!live(p.id).link)&&'先填面试时间和会议链接'),go('out','取消','r')))}
 if(['interview','pass','out'].includes(p.stage))b.append(field('fbYuan',(S.reviewers?.[0]||'面试官1')+' 评价',1),field('fbGrace',(S.reviewers?.[1]||'面试官2')+' 评价',1));
 if(p.stage==='interview')b.append(h('div',{className:'row'},go('pass','面试通过','p'),go('out','不通过','r')));
