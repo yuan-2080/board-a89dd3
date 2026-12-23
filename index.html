@@ -7,7 +7,7 @@ dialog{width:min(680px,92vw);border:0;border-radius:12px;padding:18px}dialog::ba
 @media(max-width:700px){.wrap{display:block}aside{width:auto;position:static}}.mtg{background:#fff;border:2px solid #2452d6;border-radius:10px;padding:14px;margin:12px 0}.mtg pre{font:15px/1.9 system-ui;margin:0 0 10px;white-space:pre-wrap;word-break:break-all;user-select:all}
 #page{width:100%}.steps{display:flex;gap:6px;margin:10px 0}.steps span{flex:1;text-align:center;padding:6px;border-radius:8px;background:#e6e8ee;color:#667}.steps span.done{background:#dbe4fb;color:#2452d6}.steps span.on{background:#2452d6;color:#fff}.steps span.lost{background:#b3261e;color:#fff}
 .board{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:14px;align-items:start}.panel{background:#fff;border:1px solid #e2e4ea;border-radius:12px;padding:14px}.panel .mtg{margin-top:0}.tabs button.on{background:#1c2030;color:#fff}
-@media(max-width:860px){.board{grid-template-columns:1fr}}.res img{width:100%;border:1px solid #cbd0dc;border-radius:8px;margin-top:8px}.ol{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:6px 16px}.ol h3,.ol h4{margin:14px 0 4px}#page .top b{font-size:22px}input,textarea{box-sizing:border-box;max-width:100%}.q{padding:5px 0;border-bottom:1px solid #eee}.q .add{font-size:12px;padding:0 8px;margin-left:8px;color:#667}.note{min-height:44px;margin-top:4px;background:#fffbe8}textarea.edit{min-height:420px}.mtg{display:flex;gap:12px;align-items:center;justify-content:space-between;border-width:1px;padding:8px 12px;margin:8px 0}.mtg[hidden]{display:none}.mtg pre{margin:0;font-size:13px;line-height:1.6}.mtg button{flex:none}.panel{max-width:960px;margin:0 auto}.panel{max-width:none}.split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.split.noresume{grid-template-columns:1fr}.split>.res{position:sticky;top:8px;height:calc(100vh - 16px);overflow:auto}.res[hidden]{display:none}.showres{display:inline-block;margin:0 0 8px;cursor:pointer}.screen{margin-bottom:8px}@media(max-width:860px){.split{grid-template-columns:1fr}.split>.res{position:static;height:auto;max-height:70vh}}.ck{align-items:center}.seg{display:flex;gap:6px;flex:none}.seg button{min-width:56px;padding:3px 10px}.seg button.yes.on{background:#1d7a36;border-color:#1d7a36;color:#fff}.seg button.no.on{background:#b3261e;border-color:#b3261e;color:#fff}</style>
+@media(max-width:860px){.board{grid-template-columns:1fr}}.res img{width:100%;border:1px solid #cbd0dc;border-radius:8px;margin-top:8px}.ol{background:#fff;border:1px solid #e2e4ea;border-radius:10px;padding:6px 16px}.ol h3,.ol h4{margin:14px 0 4px}#page .top b{font-size:22px}input,textarea{box-sizing:border-box;max-width:100%}.q{padding:5px 0;border-bottom:1px solid #eee}.q .add{font-size:12px;padding:0 8px;margin-left:8px;color:#667}.note{min-height:44px;margin-top:4px;background:#fffbe8}textarea.edit{min-height:420px}.mtg{display:flex;gap:12px;align-items:center;justify-content:space-between;border-width:1px;padding:8px 12px;margin:8px 0}.mtg[hidden]{display:none}.mtg pre{margin:0;font-size:13px;line-height:1.6}.mtg button{flex:none}.panel{max-width:960px;margin:0 auto}.panel{max-width:none}.split{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.split.noresume{grid-template-columns:1fr}.split>.res{position:sticky;top:8px;height:calc(100vh - 16px);overflow:auto}.res[hidden]{display:none}.showres{display:inline-block;margin:0 0 8px;cursor:pointer}.screen{margin-bottom:8px}@media(max-width:860px){.split{grid-template-columns:1fr}.split>.res{position:static;height:auto;max-height:70vh}}.ck{align-items:center}.seg{display:flex;gap:6px;flex:none}.seg button{min-width:56px;padding:3px 10px}.seg button.yes.on{background:#1d7a36;border-color:#1d7a36;color:#fff}.seg button.no.on{background:#b3261e;border-color:#b3261e;color:#fff}.steps button{flex:1;margin:0;text-align:center;justify-content:center;padding:6px;border:2px solid transparent;border-radius:8px;background:#e6e8ee;color:#667}.steps button.done{background:#dbe4fb;color:#2452d6}.steps button.on{background:#2452d6;color:#fff}.steps button.lost{background:#b3261e;color:#fff}.steps button.view{border-color:#e39a00}.sum{background:#f3f5fb;border-radius:8px;padding:10px 12px;margin-bottom:10px}.sum p{margin:4px 0;white-space:pre-wrap}</style>
 <main><h2>实习生招聘流程</h2><div id="msg"></div>
 <form id="login" hidden><p>请粘贴访问钥匙（只需一次，保存在本浏览器）</p><input type="password" id="key" size="40" required> <button class="p">进入</button></form>
 <form id="setup" hidden><p><b>设置密码登录（只做一次）</b></p><p>访问钥匙<br><input type="password" id="sk" size="40" required></p><p>自己定一个密码：至少 16 位，建议四个不相关的词<br><input type="password" id="s1" size="40" required></p><p>再输一次<br><input type="password" id="s2" size="40" required></p><button class="p">生成</button><textarea id="out" readonly hidden></textarea></form>
@@ -52,40 +52,47 @@ const extra=h('textarea',{value:q.extra||'',placeholder:'临时想问的问题�
 box.replaceChildren(h('div',{className:'row'},h('button',{textContent:'复制提纲和备注',onclick:()=>{const n=L().qnotes||{};navigator.clipboard.writeText(text.split('\n').map(l=>{const k=l.replace(/^- (\[ \] )?/,'').replace(/\*\*/g,'');return n[k]?l+'\n  备注：'+n[k]:l}).join('\n')+(L().extra?'\n\n## 补充记录\n'+L().extra:'')).then(()=>say('已复制'))}})),out)};
 if(p.outlineText){text=p.outlineText;view()}else{const load=()=>{box.textContent='加载提纲…';getFile(p.outline).then(f=>f.text()).then(t=>{text=t;view()}).catch(e=>box.replaceChildren(h('p',{textContent:'提纲加载失败（'+e+'）'}),h('button',{textContent:'重试',onclick:load})))};load()}
 return box}
-function steps(p){const keys=['resume','phone','schedule','interview','pass'],names=['简历初筛','电话沟通','约面','面试','通过'],at=keys.indexOf(p.stage==='out'?p.outFrom:p.stage);
-return h('div',{className:'steps'},...names.map((n,i)=>h('span',{className:i<at?'done':i===at?(p.stage==='out'?'lost':'on'):'',textContent:i===at&&p.stage==='out'?n+'（流失）':n})))}
+const views={};
+const reached=p=>p.stage==='out'?p.outFrom:p.stage;
+function steps(p,v){const keys=['resume','phone','schedule','interview','pass'],names=['简历初筛','电话沟通','约面','面试','通过'],at=keys.indexOf(reached(p));
+return h('div',{className:'steps'},...names.map((n,i)=>h('button',{className:(i<at?'done':i===at?(p.stage==='out'?'lost':'on'):'')+(keys[i]===v?' view':''),textContent:i===at&&p.stage==='out'?n+'（流失）':n,onclick:()=>{views[p.id]=keys[i];render()}})))}
+function summary(p){const c=p.checks||{},fail=HARD.filter(q=>c[q]==='不过'),todo=HARD.filter(q=>c[q]!=='过'&&c[q]!=='不过');
+const hard=todo.length===HARD.length?'未记录':fail.length||todo.length?[fail.length&&'未过：'+fail.join('、'),todo.length&&'还没确认：'+todo.join('、')].filter(Boolean).join('；'):'全部通过';
+return h('div',{className:'sum'},h('b',{textContent:'电话沟通小结'}),...[['到岗',p.avail],['硬条件',hard],['沟通记录',p.notes],['待追问',p.watch]].filter(x=>x[1]).map(([k,t])=>h('p',{textContent:k+'：'+t})))}
 function screening(p){const st=p.stage==='resume'?'':(p.stage==='out'&&p.outFrom==='resume')?'不通过':'通过';
 const set=v=>{const cur=live(p.id).stage;if(v===st)return;
-if(v==='通过')save(p.id,{stage:'phone'},'简历初筛通过',true);
+delete views[p.id];if(v==='通过')save(p.id,{stage:'phone'},'简历初筛通过',true);
 else{if(cur!=='resume'&&!confirm(p.name+' 已进入后续环节，确定改为简历初筛不通过？'))return;save(p.id,{stage:'out',outFrom:'resume'},'简历初筛不通过',true)}};
 return h('div',{className:'ck screen'},h('b',{textContent:'简历初筛'}),h('span',{className:'seg'},...['通过','不通过'].map(v=>h('button',{textContent:v,className:(v==='通过'?'yes':'no')+(v===st?' on':''),onclick:()=>set(v)}))))}
-function layout(p,d,b){const [back,title,mtg,res,ol]=[...d.children];
+function layout(p,d,b,v){const [back,title,mtg,res,ol]=[...d.children];
 const acts=h('div',{className:'acts'},...[...b.children].filter(x=>x.className==='row'));
 const fb=h('div',{},...[...b.children].filter(x=>/评价$/.test(x.querySelector('label')?.textContent||'')));
 const rb=res.querySelector('button');if(p.resume?.length){rb.hidden=true;rb.click()}
-const split=h('div',{className:'split'},res,h('div',{},screening(p),b,ol,fb));
+const split=h('div',{className:'split'},res,h('div',{},v==='resume'?screening(p):'',b,v==='resume'?'':ol,fb));
 const box=h('input',{type:'checkbox',checked:localStorage.showResume!=='0'});const paint=()=>{res.hidden=!box.checked;split.classList.toggle('noresume',!box.checked)};
 box.onchange=()=>{localStorage.showResume=box.checked?'1':'0';paint()};paint();
-return h('div',{},back,title,steps(p),mtg,acts,h('div',{className:'panel'},h('label',{className:'showres'},box,' 展示简历'),split))}
+return h('div',{},back,title,steps(p,v),mtg,acts,h('div',{className:'panel'},h('label',{className:'showres'},box,' 展示简历'),split))}
 function detail(p){const d=h('div',{},h('button',{textContent:'← 返回全部候选人',onclick:()=>location.hash=''}),h('div',{className:'row top'},h('b',{textContent:p.name}),h('span',{className:'m',textContent:tagName(p)+' · '+(p.school||'')})),meeting(p.id),resume(p),outline(p));
+const v=views[p.id]||reached(p)||'resume',now=v===reached(p)&&p.stage!=='out';
 const field=(k,label,area)=>{const i=h(area?'textarea':'input',{value:p[k]||''});if(!area)i.style.width='100%';i.onchange=()=>{save(p.id,{[k]:i.value});if(['time','mid','link'].includes(k))$('mtg').replaceWith(meeting(p.id))};return h('div',{},h('label',{textContent:label}),i)};
-const go=(to,text,cls,need)=>h('button',{className:cls,textContent:text,onclick:()=>{queue.then(()=>{const no2=need&&need();if(no2)return alert(no2);save(p.id,to==='out'?{stage:to,outFrom:live(p.id).stage}:{stage:to},text+' → '+STAGES.find(s=>s[0]===to)[1],true)})}});
+const go=(to,text,cls,need)=>h('button',{className:cls,textContent:text,onclick:()=>{queue.then(()=>{const no2=need&&need();if(no2)return alert(no2);delete views[p.id];save(p.id,to==='out'?{stage:to,outFrom:live(p.id).stage}:{stage:to},text+' → '+STAGES.find(s=>s[0]===to)[1],true)})}});
 const link=(u,t)=>/^https:\/\//.test(u||'')?h('a',{href:u,textContent:t,target:'_blank',rel:'noopener noreferrer'}):null;
 const copy=(t,label)=>h('button',{textContent:label,onclick:()=>navigator.clipboard.writeText(t).then(()=>say('已复制'))});
-const b=h('div',{},field('avail','到岗与时长'),field('watch','简历疑点',1));
-if(p.stage==='resume')b.append(field('school','学校与年级'));
-if(p.stage==='phone'){b.append(h('label',{textContent:'硬条件'}));for(const q of HARD){const g=h('span',{className:'seg'});const paint=()=>[...g.children].forEach(x=>x.classList.toggle('on',live(p.id).checks?.[q]===x.textContent));
+const b=h('div',{});
+if(v==='resume')b.append(field('school','学校与年级'),field('watch','简历疑点',1));
+if(v==='phone'){b.append(field('avail','到岗与时长'),field('watch','简历疑点',1),h('label',{textContent:'硬条件'}));for(const q of HARD){const g=h('span',{className:'seg'});const paint=()=>[...g.children].forEach(x=>x.classList.toggle('on',live(p.id).checks?.[q]===x.textContent));
 g.append(...['过','不过'].map(v=>h('button',{textContent:v,className:v==='过'?'yes':'no',onclick:()=>{save(p.id,{checks:{[q]:live(p.id).checks?.[q]===v?'未问':v}});paint()}})));b.append(h('div',{className:'ck'},q,g));paint()}
-b.append(field('notes','沟通记录：热点、作品、信源、疑点回答',1),h('div',{className:'row'},go('schedule','电话通过','p',()=>HARD.some(q=>live(p.id).checks?.[q]!=='过')&&'硬条件要全部为“过”才能进入约面'),go('out','不通过','r')))}
-if(['schedule','interview'].includes(p.stage)){if(p.stage==='schedule')b.append(field('time','面试时间（如 12/25 15:00）'),field('mid','腾讯会议号'),field('link','会议链接'));
-if(p.stage==='schedule')b.append(h('div',{className:'row'},copy(`帮我建腾讯会议：${p.name} 金融内容运营实习生，${p.time||'时间待定'}`,'复制建会指令（发给 Claude）')));
+b.append(field('notes','沟通记录：热点、作品、信源、疑点回答',1));
+if(now)b.append(h('div',{className:'row'},go('schedule','电话通过','p',()=>HARD.some(q=>live(p.id).checks?.[q]!=='过')&&'硬条件要全部为“过”才能进入约面'),go('out','不通过','r')))}
+if(v==='schedule'){b.append(field('time','面试时间（如 12/25 15:00）'),field('mid','腾讯会议号'),field('link','会议链接'),
+h('div',{className:'row'},copy(`帮我建腾讯会议：${p.name} 金融内容运营实习生，${p.time||'时间待定'}`,'复制建会指令（发给 Claude）')));
+if(now)b.append(h('div',{className:'row'},go('interview','已发邀请','p',()=>(!live(p.id).time||!live(p.id).link)&&'先填面试时间和会议链接'),go('out','取消','r')))}
+if(v==='interview'||v==='pass'){b.append(summary(p));
 if(!p.outline){const q=field('questions','面试问题',1);q.querySelector('textarea').value=p.questions||questions(p);q.querySelector('textarea').style.minHeight='160px';b.append(q)}
-b.append(h('div',{className:'row'},link(p.link,'进入会议'),null));
-if(p.stage==='schedule')b.append(h('div',{className:'row'},go('interview','已发邀请','p',()=>(!live(p.id).time||!live(p.id).link)&&'先填面试时间和会议链接'),go('out','取消','r')))}
-if(['interview','pass','out'].includes(p.stage))b.append(field('fbYuan',(S.reviewers?.[0]||'面试官1')+' 评价',1),field('fbGrace',(S.reviewers?.[1]||'面试官2')+' 评价',1));
-if(p.stage==='interview')b.append(h('div',{className:'row'},go('pass','面试通过','p'),go('out','不通过 / 取消','r')));
+b.append(h('div',{className:'row'},link(p.link,'进入会议'),null),field('fbYuan',(S.reviewers?.[0]||'面试官1')+' 评价',1),field('fbGrace',(S.reviewers?.[1]||'面试官2')+' 评价',1));
+if(now&&v==='interview')b.append(h('div',{className:'row'},go('pass','面试通过','p'),go('out','不通过 / 取消','r')))}
 if(p.stage==='pass'||p.stage==='out')b.append(h('div',{className:'row'},go('phone','退回电话沟通','')));
-if(p.log?.length)b.append(h('div',{className:'m',textContent:'记录：'+p.log.slice(-4).join('；')}));return layout(p,d,b)}
+if(p.log?.length)b.append(h('div',{className:'m',textContent:'记录：'+p.log.slice(-4).join('；')}));return layout(p,d,b,v)}
 function render(){const one=location.hash.startsWith('#p=')&&live(location.hash.slice(3));
 $('page').hidden=!one;document.querySelector('main').style.maxWidth=one?'1400px':'';document.querySelector('.wrap').style.display=one?'none':'';if(one){$('page').replaceChildren(detail(one));return}
 const P=S.people,n=f=>P.filter(f).length;
