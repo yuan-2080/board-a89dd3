@@ -179,11 +179,15 @@ $('out').value='VAULT '+JSON.stringify({s:b64(salt),i:b64(iv),d:b64(d)});$('out'
 try{await navigator.clipboard.writeText($('out').value);say('已复制。把它粘贴发给 Claude')}catch{say('请复制下面整段发给 Claude')}};
 $('reload').onclick=start;
 $('bulk').onchange=e=>{const fs=[...e.target.files];e.target.value='';bulkUpload(fs)};
-async function bulkUpload(fs){if(!fs.length)return;let ok=0;
-for(const [i,f] of fs.entries()){say(`正在处理第 ${i+1}/${fs.length} 份：${f.name}`);try{const {pages,text}=await readResume(f),id='c'+Date.now().toString(36)+i,paths=[];
-for(const [k,b] of pages.entries()){const pth=`resumes/${id}-${k+1}.jpg`;await putFile(pth,b);paths.push(pth)}
-save(id,{...parseResume(f.name,text),stage:'resume',resume:paths,file:f.name,parsed:text.trim()?'auto':'none'},'批量上传：'+f.name);ok++}catch(x){alert(f.name+' 没上传成功：'+x)}}
-await queue;cur='resume';render();say(`已上传 ${ok} 份，放在“待简历初筛”。姓名学校是自动识别的，可能不准；要细读和出疑点，点“复制待解析清单”发给 Claude`)}
+const normName=x=>(x||'').replace(/\s+/g,'').toLowerCase();
+async function bulkUpload(fs){if(!fs.length)return;let ok=0;const rep=[];
+for(const [i,f] of fs.entries()){say(`正在处理第 ${i+1}/${fs.length} 份：${f.name}`);try{const {pages,text}=await readResume(f),info=parseResume(f.name,text),parsed=text.trim()?'auto':'none';
+const old=S.people.find(x=>x.file===f.name||normName(x.name)===normName(info.name));
+const id=old?old.id:'c'+Date.now().toString(36)+i,tag=old?'-'+Date.now().toString(36):'',paths=[];
+for(const [k,b] of pages.entries()){const pth=`resumes/${id}${tag}-${k+1}.jpg`;await putFile(pth,b);paths.push(pth)}
+if(old){const keep=old.stage!=='resume';save(id,{resume:paths,file:f.name,...(keep?{}:{...Object.fromEntries(Object.entries(info).filter(([k,v])=>v&&k!=='name')),parsed})},'替换为新版简历：'+f.name);rep.push(old.name)}
+else save(id,{...info,stage:'resume',resume:paths,file:f.name,parsed},'批量上传：'+f.name);ok++}catch(x){alert(f.name+' 没上传成功：'+x)}}
+await queue;cur='resume';render();say(`已上传 ${ok} 份`+(rep.length?`，其中 ${rep.join('、')} 已在看板上，换成了新版简历，原来的状态和记录不变`:'')+`。新人放在“待简历初筛”。姓名学校是自动识别的，可能不准；要细读和出疑点，点“复制待解析清单”发给 Claude`)}
 $('todo').onclick=()=>{const l=unparsed();if(!l.length)return say('没有待解析的简历');navigator.clipboard.writeText('帮我解析看板里的新简历，补全姓名、学校年级、到岗时长和简历疑点：'+l.map(p=>p.name+'（'+p.id+'）').join('、')).then(()=>say('已复制 '+l.length+' 份，发给 Claude 即可'))};
 $('add').onclick=()=>{const name=prompt('候选人姓名');if(name){cur='resume';save('c'+Date.now(),{name,stage:'resume'},'新增',true)}};
 if(VAULT)$('login').querySelector('p').textContent='请输入密码';
