@@ -69,7 +69,7 @@ save(p.id,{mid:r.mid,link:r.link,...(r.time?{time:r.time}:{})},'粘贴腾讯会�
 return h('div',{className:'inv'},h('label',{textContent:'建会议（每场一个单独链接）'}),
 h('div',{className:'row'},h('button',{className:'p',textContent:'① 复制会议主题，打开腾讯会议预约页',onclick:()=>{navigator.clipboard.writeText(topic).then(()=>say('已复制主题「'+topic+'」，在预约页粘贴到会议主题，选好时间后保存，再点「复制邀请」'));window.open('https://meeting.tencent.com/user-center/user-meeting-list/schedule','_blank','noopener')}})),
 h('div',{className:'m',textContent:'② 预约成功后点「复制邀请」，粘贴到下面：'}),ta)}
-const AIP={openrouter:['OpenRouter','https://openrouter.ai/api/v1'],siliconflow:['硅基流动','https://api.siliconflow.cn/v1'],deepseek:['DeepSeek','https://api.deepseek.com'],dashscope:['阿里云百炼','https://dashscope.aliyuncs.com/compatible-mode/v1'],custom:['自定义','']};
+const AIP={dashscope:null,openrouter:['OpenRouter','https://openrouter.ai/api/v1'],siliconflow:['硅基流动','https://api.siliconflow.cn/v1'],deepseek:['DeepSeek','https://api.deepseek.com'],dashscope:['阿里云百炼','https://dashscope.aliyuncs.com/compatible-mode/v1','qwen-plus','qwen-vl-plus'],custom:['自定义','']};
 const aiCfg=()=>JSON.parse(localStorage.ai||'null');
 const JOB='岗位：长桥（Longbridge）金融内容运营实习生，做港美股内容社区：热点监控与选题、社区帖子和话题运营、写标题导语、配图、活动。深圳前海现场办公，要求连续实习 4 个月以上、每周至少 4 天，接受晚班（14:00–17:30 到岗 + 19:00–23:30 远程），没有转正机会。';
 async function ai(msgs,vision){const c=aiCfg();if(!c?.key)throw '还没设置 AI，点左边的“AI 设置”';const model=vision?c.vmodel:c.model;
@@ -84,7 +84,10 @@ async function aiParse(p){const inp=await resumeInput(p);
 const t=await ai([{role:'system',content:'你是招聘助理，只根据简历内容回答，不编造。'+JOB},userMsg('读这份简历，只输出一个 JSON，不要别的文字：{"name":"姓名","school":"学校 专业 学历 年级或届别","avail":"简历里写的到岗时间、每周天数、实习时长；没写就填“简历未写”","watch":"1-3 条电话里要核实的疑点或风险，用；分隔，每条不超过 20 字","highlight":"一句话亮点，不超过 30 字"}',inp)],!!inp.imgs);
 const m=t.match(/\{[\s\S]*\}/);if(!m)throw 'AI 返回的不是 JSON';const r=JSON.parse(m[0]),patch={parsed:'ai'};
 for(const k of ['name','school','avail','watch','highlight'])if(typeof r[k]==='string'&&r[k].trim())patch[k]=r[k].trim();save(p.id,patch,'AI 解析简历');return patch}
-const OUTLINE=(n,d)=>`给候选人 ${n} 写一份面试提纲。要求：Markdown；口语化，每条一句话；追问必须点名简历里的具体经历（公司、项目、数字），不要通用空话；简历没写的不要编。严格按下面的结构输出，只输出提纲本身：
+let SKILL;async function skill(){if(SKILL)return SKILL;const fs=['SKILL.md','references/job_description.md','references/question_bank.md','references/evaluation_rubric.md','example_outline.md'];
+const parts=await Promise.all(fs.map(f=>getFile('skill/'+f).then(b=>b.text()).then(t=>`===== ${f} =====\n${t}`))).catch(()=>{throw '数据仓库里没有固定的 skill，请让 Claude 运行 sync_skill.sh'});
+const ver=(await getFile('skill/VERSION').then(b=>b.text()).catch(()=>'')).trim();return SKILL={text:parts.join('\n\n'),ver}}
+const OUTLINE=(n,d)=>`按 skill 的场景 A，给候选人 ${n} 写一份面试提纲。规则：版式照 example_outline.md（团队现用格式），内容以 skill 为准——简历定向追问占 40% 以上，必须点名简历里的具体经历（公司、项目、数字）；简历里自相矛盾或说不清的点标 💣；评估维度里在简历上找不到线索的，写进“盲区”；题库里标【必问】的题要放进对应板块；口语化，每条一句话；简历没写的不要编。只输出提纲本身，结构如下：
 
 # 面试提纲 — ${n} — ${d}
 ## 候选人快照
@@ -106,14 +109,14 @@ const OUTLINE=(n,d)=>`给候选人 ${n} 写一份面试提纲。要求：Markdow
 ## 五、反问与收尾（3min）`;
 async function aiOutline(p){const inp=await resumeInput(p),q=live(p.id),d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 const known=[q.avail&&'到岗：'+q.avail,q.watch&&'简历疑点：'+q.watch,q.notes&&'电话沟通记录：'+q.notes].filter(Boolean).join('\n');
-const t=await ai([{role:'system',content:'你是长桥内容社区团队的面试官助手。'+JOB},userMsg(OUTLINE(q.name,ds)+(known?'\n\n已知信息：\n'+known:''),inp)],!!inp.imgs);
+const sk=await skill();const t=await ai([{role:'system',content:'你是长桥内容社区团队的面试官助手，正在执行下面这个固定版本的面试 skill（版本 '+sk.ver+'）。题库、必问题、评估维度、追问原则都以它为准。\n\n'+sk.text},userMsg(OUTLINE(q.name,ds)+(known?'\n\n已知信息：\n'+known:''),inp)],!!inp.imgs);
 const md=t.trim().replace(/^```[a-z]*\n?/,'').replace(/\n?```$/,'').trim(),path=`outlines/${p.id}-${Date.now().toString(36)}.md`;
-await putFile(path,new Blob([md],{type:'text/markdown'}));save(p.id,{outline:path,outlineText:''},'AI 生成面试提纲',true)}
+await putFile(path,new Blob([md],{type:'text/markdown'}));save(p.id,{outline:path,outlineText:''},'AI 生成面试提纲（skill '+sk.ver+'）',true)}
 async function aiRun(label,fn){say(label+'…');try{await fn();await queue;say(label+'：完成')}catch(e){say(label+'没成功：'+e)}}
-function aiSetup(){const c=aiCfg()||{prov:'openrouter',base:AIP.openrouter[1]};const d=h('dialog',{className:'aid'});
+function aiSetup(){const c=aiCfg()||{prov:'dashscope',base:AIP.dashscope[1],model:AIP.dashscope[2],vmodel:AIP.dashscope[3]};const d=h('dialog',{className:'aid'});
 const sel=h('select',{},...Object.entries(AIP).map(([k,[n]])=>h('option',{value:k,textContent:n,selected:k===c.prov}))),base=h('input',{value:c.base||''}),key=h('input',{type:'password',value:c.key||'',placeholder:'sk-…'}),
 model=h('input',{value:c.model||'',placeholder:'文字模型，例如 deepseek-chat'}),vmodel=h('input',{value:c.vmodel||'',placeholder:'识图模型（可不填，图片简历才需要）'}),st=h('div',{className:'m'});
-sel.onchange=()=>{if(AIP[sel.value][1])base.value=AIP[sel.value][1]};
+sel.onchange=()=>{const a=AIP[sel.value];if(a[1])base.value=a[1];if(a[2]){model.value=a[2];vmodel.value=a[3]||''}};
 const val=()=>({prov:sel.value,base:base.value.trim(),key:key.value.trim(),model:model.value.trim(),vmodel:vmodel.value.trim()});
 d.append(h('h3',{textContent:'AI 设置'}),h('p',{className:'m',textContent:'填兼容 OpenAI 格式的模型服务。Key 只存在这台电脑的浏览器里，不会上传。注意：简历内容会发给这个服务商。'}),
 h('label',{textContent:'服务商'}),sel,h('label',{textContent:'接口地址'}),base,h('label',{textContent:'API Key'}),key,h('label',{textContent:'模型'}),model,h('label',{textContent:'识图模型'}),vmodel,st,
